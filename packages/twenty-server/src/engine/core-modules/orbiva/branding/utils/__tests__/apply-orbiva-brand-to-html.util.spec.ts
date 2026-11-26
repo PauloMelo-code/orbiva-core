@@ -1,3 +1,4 @@
+import { renderFrontendHtml } from 'src/engine/core-modules/frontend/utils/render-frontend-html.util';
 import { type OrbivaProductBrand } from 'src/engine/core-modules/orbiva/branding/orbiva-product-brand.service';
 import { type OrbivaWorkspaceBrand } from 'src/engine/core-modules/orbiva/branding/orbiva-workspace-brand.service';
 import { applyOrbivaBrandToHtml } from 'src/engine/core-modules/orbiva/branding/utils/apply-orbiva-brand-to-html.util';
@@ -197,13 +198,29 @@ describe('applyOrbivaBrandToHtml', () => {
     );
   });
 
-  it('keeps the BEGIN/END Twenty Config marker untouched', () => {
-    const html = applyOrbivaBrandToHtml(TEMPLATE, {
+  // FrontendService brands the output of renderFrontendHtml, where the marker is already replaced.
+  it('keeps the config scripts injected by renderFrontendHtml byte for byte', () => {
+    const rendered = renderFrontendHtml({
+      template: TEMPLATE,
+      clientConfig: { appVersion: '2.63.0', label: '</script><b>Twenty</b>' },
+      iframeMediaPermissions: [
+        { origin: 'https://phone.example.com', microphone: true, camera: false },
+      ],
+    });
+    const injectedScripts = [
+      ...rendered.matchAll(
+        /<script id="(?:twenty-env-config|twenty-client-config|twenty-iframe-media-permissions)"[^>]*>[\s\S]*?<\/script>/g,
+      ),
+    ].map(([script]) => script);
+
+    const html = applyOrbivaBrandToHtml(rendered, {
       product: PRODUCT,
       workspace: null,
     });
-    const marker = /<!-- BEGIN: Twenty Config -->[\s\S]*?<!-- END: Twenty Config -->/;
 
-    expect(html.match(marker)?.[0]).toBe(TEMPLATE.match(marker)?.[0]);
+    expect(injectedScripts).toHaveLength(3);
+    for (const script of injectedScripts) {
+      expect(html).toContain(script);
+    }
   });
 });

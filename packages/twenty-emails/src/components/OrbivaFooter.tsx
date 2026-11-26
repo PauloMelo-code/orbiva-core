@@ -7,6 +7,12 @@ const footerContainerStyle = {
   marginTop: '12px',
 };
 
+// Not in the e-mail catalogs, which Orbiva does not edit; other locales get English.
+const SOURCE_CODE_LABEL_BY_LOCALE: Record<string, string> = {
+  'pt-BR': 'Código-fonte',
+  en: 'Source code',
+};
+
 type OrbivaFooterProps = {
   i18n: I18n;
 };
@@ -32,7 +38,13 @@ export const OrbivaFooter = ({ i18n }: OrbivaFooterProps) => {
           {productName}
           {productName && sourceCodeUrl ? ' · ' : ''}
           {sourceCodeUrl ? (
-            <Link href={sourceCodeUrl} value={i18n._('Source code')} />
+            <Link
+              href={sourceCodeUrl}
+              value={
+                SOURCE_CODE_LABEL_BY_LOCALE[i18n.locale] ??
+                SOURCE_CODE_LABEL_BY_LOCALE.en
+              }
+            />
           ) : (
             <></>
           )}

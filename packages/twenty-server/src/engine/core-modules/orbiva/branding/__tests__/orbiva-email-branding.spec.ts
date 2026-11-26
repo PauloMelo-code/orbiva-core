@@ -21,16 +21,34 @@ describe('e-mail branding', () => {
     process.env.ORBIVA_SOURCE_CODE_URL = 'https://github.com/agency/orbiva-core';
   });
 
-  const renderInvite = () =>
+  const renderInvite = (
+    locale: Parameters<typeof SendInviteLinkEmail>[0]['locale'] = 'en',
+  ) =>
     renderEmail(
       SendInviteLinkEmail({
         link: 'https://crm.agency.test/invite/token',
         workspace: { name: 'Ótica X', logo: undefined },
         sender: { email: 'ana@otica.test', firstName: 'Ana', lastName: 'B' },
         serverUrl: 'https://crm.agency.test',
-        locale: 'en',
+        locale,
       }),
     );
+
+  it('labels the source link in Portuguese for pt-BR', async () => {
+    const html = await renderInvite('pt-BR');
+
+    expect(html).toContain('Código-fonte');
+    expect(html).not.toContain('Source code');
+  });
+
+  it('labels the source link in English for en and for an unknown locale', async () => {
+    expect(await renderInvite('en')).toContain('Source code');
+    expect(
+      await renderInvite(
+        'xx-XX' as Parameters<typeof SendInviteLinkEmail>[0]['locale'],
+      ),
+    ).toContain('Source code');
+  });
 
   it('loads the logo from the server and shows the product footer with the source link', async () => {
     const html = await renderInvite();
