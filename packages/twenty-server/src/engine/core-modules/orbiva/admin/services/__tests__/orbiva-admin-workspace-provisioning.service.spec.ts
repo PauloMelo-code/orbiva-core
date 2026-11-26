@@ -3,12 +3,14 @@ import { Test } from '@nestjs/testing';
 import { getDataSourceToken, getRepositoryToken } from '@nestjs/typeorm';
 
 import { WorkspaceActivationStatus } from 'twenty-shared/workspace';
+import { In, Not } from 'typeorm';
 
 import { ApplicationService } from 'src/engine/core-modules/application/application.service';
 import { ResetPasswordService } from 'src/engine/core-modules/auth/services/reset-password.service';
 import { SubdomainManagerService } from 'src/engine/core-modules/domain/subdomain-manager/services/subdomain-manager.service';
 import { WorkspaceDomainsService } from 'src/engine/core-modules/domain/workspace-domains/services/workspace-domains.service';
 import { OnboardingService } from 'src/engine/core-modules/onboarding/onboarding.service';
+import { TwentyConfigService } from 'src/engine/core-modules/twenty-config/twenty-config.service';
 import {
   OrbivaAdminWorkspaceProvisioningService,
   PASSWORD_SETUP_LINK_TTL_MS,
@@ -18,6 +20,9 @@ import { UserWorkspaceService } from 'src/engine/core-modules/user-workspace/use
 import { UserEntity } from 'src/engine/core-modules/user/user.entity';
 import { WorkspaceService } from 'src/engine/core-modules/workspace/services/workspace.service';
 import { WorkspaceEntity } from 'src/engine/core-modules/workspace/workspace.entity';
+import { RoleAssignmentWriteService } from 'src/engine/permissions/role-assignment/role-assignment-write.service';
+import { WorkspaceCacheService } from 'src/engine/workspace-cache/services/workspace-cache.service';
+import { STANDARD_ROLE } from 'src/engine/workspace-manager/twenty-standard-application/constants/standard-role.constant';
 
 const INPUT = {
   displayName: 'Acme',
@@ -69,6 +74,11 @@ describe('OrbivaAdminWorkspaceProvisioningService', () => {
   const userRepository = {
     findOne: jest.fn(),
     create: jest.fn((entity: object) => entity),
+    save: jest.fn(async (entity: object) => ({
+      id: 'support-user-id',
+      locale: 'en',
+      ...entity,
+    })),
   };
   const workspaceRepository = {
     findOne: jest.fn(),
@@ -83,9 +93,17 @@ describe('OrbivaAdminWorkspaceProvisioningService', () => {
   };
   const userWorkspaceService = {
     create: jest.fn(),
+    createWorkspaceMember: jest.fn(),
     checkUserWorkspaceExists: jest.fn(),
     countUserWorkspaces: jest.fn(),
   };
+  const config: Record<string, string | undefined> = {};
+  const twentyConfigService = { get: jest.fn((key: string) => config[key]) };
+  const workspaceCacheService = {
+    invalidateAndRecompute: jest.fn(),
+    getOrRecompute: jest.fn(),
+  };
+  const roleAssignmentWriteService = { assignRoleToUserWorkspaces: jest.fn() };
   const userWorkspaceRepository = { count: jest.fn() };
   const onboardingService = {
     setOnboardingConnectAccountPending: jest.fn(),
@@ -112,6 +130,20 @@ describe('OrbivaAdminWorkspaceProvisioningService', () => {
     userWorkspaceService.checkUserWorkspaceExists.mockResolvedValue(null);
     userWorkspaceService.countUserWorkspaces.mockResolvedValue(1);
     userWorkspaceRepository.count.mockResolvedValue(0);
+    userWorkspaceService.create.mockImplementation(
+      async ({ userId }: { userId: string }) => ({
+        id: `${userId}-user-workspace-id`,
+      }),
+    );
+    delete config.ORBIVA_SUPPORT_USER_EMAIL;
+    workspaceCacheService.getOrRecompute.mockResolvedValue({
+      flatRoleMaps: {
+        byUniversalIdentifier: {
+          [STANDARD_ROLE.admin.universalIdentifier]: { id: 'admin-role-id' },
+        },
+      },
+      flatRoleTargetMaps: { byUniversalIdentifier: {} },
+    });
 
     const testingModule = await Test.createTestingModule({
       providers: [
@@ -133,6 +165,12 @@ describe('OrbivaAdminWorkspaceProvisioningService', () => {
         { provide: SubdomainManagerService, useValue: subdomainManagerService },
         { provide: WorkspaceDomainsService, useValue: workspaceDomainsService },
         { provide: ResetPasswordService, useValue: resetPasswordService },
+        { provide: TwentyConfigService, useValue: twentyConfigService },
+        { provide: WorkspaceCacheService, useValue: workspaceCacheService },
+        {
+          provide: RoleAssignmentWriteService,
+          useValue: roleAssignmentWriteService,
+        },
       ],
     }).compile();
 
@@ -375,6 +413,7 @@ describe('OrbivaAdminWorkspaceProvisioningService', () => {
       ownerUserId: 'existing-user-id',
       ownerCreated: false,
       passwordSetupUrl: null,
+      supportUserId: null,
     });
     expect(userWorkspaceRepository.count).toHaveBeenCalledWith({
       where: {
@@ -446,6 +485,138 @@ describe('OrbivaAdminWorkspaceProvisioningService', () => {
       }
     },
   );
+
+  const SUPPORT_USER = buildUser({
+    id: 'support-user-id',
+    email: 'suporte@orbiva.test',
+  });
+
+  const givenUsers = (users: UserEntity[]) =>
+    userRepository.findOne.mockImplementation(
+      async ({ where: { email } }: { where: { email: string } }) =>
+        users.find((user) => user.email === email) ?? null,
+    );
+
+  it('adds the support user as an Admin member when ORBIVA_SUPPORT_USER_EMAIL is set', async () => {
+    config.ORBIVA_SUPPORT_USER_EMAIL = ' Suporte@Orbiva.test ';
+    givenUsers([SUPPORT_USER]);
+
+    const result = await service.create(INPUT);
+
+    expect(userWorkspaceService.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: 'support-user-id',
+        workspaceId: result.workspaceId,
+      }),
+    );
+    expect(userWorkspaceService.createWorkspaceMember).toHaveBeenCalledWith(
+      result.workspaceId,
+      SUPPORT_USER,
+    );
+    expect(
+      roleAssignmentWriteService.assignRoleToUserWorkspaces,
+    ).toHaveBeenCalledWith({
+      workspaceId: result.workspaceId,
+      userWorkspaceIds: ['support-user-id-user-workspace-id'],
+      roleId: 'admin-role-id',
+    });
+    expect(
+      roleAssignmentWriteService.assignRoleToUserWorkspaces.mock
+        .invocationCallOrder[0],
+    ).toBeGreaterThan(
+      workspaceService.activateWorkspace.mock.invocationCallOrder[0],
+    );
+    expect(result.supportUserId).toBe('support-user-id');
+    expect(resetPasswordService.rotatePasswordResetToken).toHaveBeenCalledTimes(
+      1,
+    );
+    expect(resetPasswordService.rotatePasswordResetToken).toHaveBeenCalledWith(
+      expect.objectContaining({ userId: 'new-user-id' }),
+    );
+  });
+
+  it('creates the support user when it does not exist, verified and without server privileges', async () => {
+    config.ORBIVA_SUPPORT_USER_EMAIL = 'suporte@orbiva.test';
+
+    const result = await service.create(INPUT);
+
+    expect(userRepository.save).toHaveBeenCalledTimes(1);
+    expect(userRepository.save.mock.calls[0][0]).toEqual({
+      email: 'suporte@orbiva.test',
+      firstName: '',
+      lastName: '',
+      isEmailVerified: true,
+      canImpersonate: false,
+      canAccessFullAdminPanel: false,
+    });
+    expect(result.supportUserId).toBe('support-user-id');
+    expect(
+      resetPasswordService.rotatePasswordResetToken,
+    ).not.toHaveBeenCalledWith(
+      expect.objectContaining({ userId: 'support-user-id' }),
+    );
+  });
+
+  it('does nothing extra when ORBIVA_SUPPORT_USER_EMAIL is unset', async () => {
+    const result = await service.create(INPUT);
+
+    expect(result.supportUserId).toBeNull();
+    expect(userRepository.save).not.toHaveBeenCalled();
+    expect(userWorkspaceService.create).toHaveBeenCalledTimes(1);
+    expect(
+      roleAssignmentWriteService.assignRoleToUserWorkspaces,
+    ).not.toHaveBeenCalled();
+  });
+
+  it('does not add a second membership when the owner is the support user', async () => {
+    config.ORBIVA_SUPPORT_USER_EMAIL = 'owner@acme.com';
+
+    const result = await service.create(INPUT);
+
+    expect(result.supportUserId).toBe(result.ownerUserId);
+    expect(userWorkspaceService.create).toHaveBeenCalledTimes(1);
+    expect(userRepository.save).not.toHaveBeenCalled();
+    expect(
+      roleAssignmentWriteService.assignRoleToUserWorkspaces,
+    ).not.toHaveBeenCalled();
+  });
+
+  it('does not add the support user twice when the creation is retried', async () => {
+    config.ORBIVA_SUPPORT_USER_EMAIL = 'suporte@orbiva.test';
+    givenUsers([buildUser(), SUPPORT_USER]);
+    givenOwnerIsMemberOf(buildWorkspace(WorkspaceActivationStatus.ACTIVE));
+    workspaceCacheService.getOrRecompute.mockResolvedValue({
+      flatRoleMaps: {
+        byUniversalIdentifier: {
+          [STANDARD_ROLE.admin.universalIdentifier]: { id: 'admin-role-id' },
+        },
+      },
+      flatRoleTargetMaps: {
+        byUniversalIdentifier: {
+          'support-role-target': {
+            userWorkspaceId: 'user-workspace-id',
+            roleId: 'member-role-id',
+            isSystemSideEffect: false,
+          },
+        },
+      },
+    });
+
+    const result = await service.create(INPUT);
+
+    expect(userWorkspaceRepository.count).toHaveBeenCalledWith({
+      where: {
+        workspaceId: 'existing-workspace-id',
+        userId: Not(In(['existing-user-id', 'support-user-id'])),
+      },
+    });
+    expect(result.supportUserId).toBe('support-user-id');
+    expect(userWorkspaceService.create).not.toHaveBeenCalled();
+    expect(userRepository.save).not.toHaveBeenCalled();
+    expect(
+      roleAssignmentWriteService.assignRoleToUserWorkspaces,
+    ).not.toHaveBeenCalled();
+  });
 
   it('normalises the owner email to lower case', async () => {
     await service.create({ ...INPUT, ownerEmail: 'Owner@ACME.com' });

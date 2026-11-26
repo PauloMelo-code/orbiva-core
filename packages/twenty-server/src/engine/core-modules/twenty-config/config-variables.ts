@@ -1913,6 +1913,16 @@ export class ConfigVariables {
   IS_WORKSPACE_DEMO_DATA_PREFILL_ENABLED = true;
 
   @ConfigVariablesMetadata({
+    group: ConfigVariablesGroup.SERVER_CONFIG,
+    description:
+      'Orbiva: email of the agency support user added as Admin to each workspace created through the orbiva-admin API. Unset adds no one.',
+    isEnvOnly: true,
+    type: ConfigVariableType.STRING,
+  })
+  @IsOptional()
+  ORBIVA_SUPPORT_USER_EMAIL: string;
+
+  @ConfigVariablesMetadata({
     group: ConfigVariablesGroup.ADVANCED_SETTINGS,
     description:
       'Days the current JWT signing key stays valid before the rotation cron issues a new one. Leave unset to disable auto-rotation.',

@@ -4,4 +4,5 @@ export type OrbivaWorkspaceCreatedDto = {
   ownerUserId: string;
   ownerCreated: boolean;
   passwordSetupUrl: string | null;
+  supportUserId: string | null;
 };

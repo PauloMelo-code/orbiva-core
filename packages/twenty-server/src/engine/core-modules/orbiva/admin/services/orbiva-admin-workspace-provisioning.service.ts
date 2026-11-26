@@ -8,6 +8,7 @@ import {
 import { ModuleRef } from '@nestjs/core';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 
+import { isNonEmptyString } from '@sniptt/guards';
 import { randomBytes } from 'crypto';
 
 import { AppPath } from 'twenty-shared/types';
@@ -21,6 +22,7 @@ import { ResetPasswordService } from 'src/engine/core-modules/auth/services/rese
 import { SubdomainManagerService } from 'src/engine/core-modules/domain/subdomain-manager/services/subdomain-manager.service';
 import { WorkspaceDomainsService } from 'src/engine/core-modules/domain/workspace-domains/services/workspace-domains.service';
 import { OnboardingService } from 'src/engine/core-modules/onboarding/onboarding.service';
+import { TwentyConfigService } from 'src/engine/core-modules/twenty-config/twenty-config.service';
 import { type CreateOrbivaWorkspaceInput } from 'src/engine/core-modules/orbiva/admin/dtos/create-orbiva-workspace.input';
 import { type OrbivaWorkspaceCreatedDto } from 'src/engine/core-modules/orbiva/admin/dtos/orbiva-workspace-created.dto';
 import { UserWorkspaceEntity } from 'src/engine/core-modules/user-workspace/user-workspace.entity';
@@ -33,6 +35,11 @@ import {
   WorkspaceException,
   WorkspaceExceptionCode,
 } from 'src/engine/core-modules/workspace/workspace.exception';
+import { findFlatEntityByUniversalIdentifier } from 'src/engine/metadata-modules/flat-entity/utils/find-flat-entity-by-universal-identifier.util';
+import { findFlatRoleTargetFromForeignKey } from 'src/engine/metadata-modules/flat-role-target/utils/find-flat-role-target-from-foreign-key.util';
+import { RoleAssignmentWriteService } from 'src/engine/permissions/role-assignment/role-assignment-write.service';
+import { WorkspaceCacheService } from 'src/engine/workspace-cache/services/workspace-cache.service';
+import { STANDARD_ROLE } from 'src/engine/workspace-manager/twenty-standard-application/constants/standard-role.constant';
 
 export const PASSWORD_SETUP_LINK_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -65,6 +72,9 @@ export class OrbivaAdminWorkspaceProvisioningService {
     private readonly workspaceService: WorkspaceService,
     private readonly subdomainManagerService: SubdomainManagerService,
     private readonly workspaceDomainsService: WorkspaceDomainsService,
+    private readonly twentyConfigService: TwentyConfigService,
+    private readonly workspaceCacheService: WorkspaceCacheService,
+    private readonly roleAssignmentWriteService: RoleAssignmentWriteService,
     private readonly moduleRef: ModuleRef,
   ) {}
 
@@ -91,11 +101,24 @@ export class OrbivaAdminWorkspaceProvisioningService {
       );
     }
 
+    // Comes from server config only, never from the request.
+    const supportUserEmail = this.twentyConfigService
+      .get('ORBIVA_SUPPORT_USER_EMAIL')
+      ?.trim()
+      .toLowerCase();
+    const existingSupportUser =
+      isNonEmptyString(supportUserEmail) && supportUserEmail !== ownerEmail
+        ? await this.userRepository.findOne({
+            where: { email: supportUserEmail },
+          })
+        : null;
+
     const { owner, workspace, isResumed } = await this.resumeOrCreateWorkspace({
       input,
       ownerEmail,
       displayName,
       existingOwner,
+      supportUserId: existingSupportUser?.id,
     });
 
     if (ACTIVATION_PENDING_STATUSES.includes(workspace.activationStatus)) {
@@ -115,6 +138,13 @@ export class OrbivaAdminWorkspaceProvisioningService {
       }
     }
 
+    const supportUserId = await this.addSupportUserAsAdmin({
+      workspace,
+      owner,
+      supportUserEmail,
+      existingSupportUser,
+    });
+
     // Existing users use the normal "forgot password" flow; a link here could hand over their account.
     const canIssuePasswordLink = isDefined(existingOwner)
       ? isResumed && (await this.isOnlyOwnerOfThisPendingWorkspace(owner))
@@ -133,6 +163,7 @@ export class OrbivaAdminWorkspaceProvisioningService {
       ownerUserId: owner.id,
       ownerCreated: !isDefined(existingOwner),
       passwordSetupUrl,
+      supportUserId,
     };
   }
 
@@ -141,11 +172,13 @@ export class OrbivaAdminWorkspaceProvisioningService {
     ownerEmail,
     displayName,
     existingOwner,
+    supportUserId,
   }: {
     input: CreateOrbivaWorkspaceInput;
     ownerEmail: string;
     displayName: string;
     existingOwner: UserEntity | null;
+    supportUserId: string | undefined;
   }): Promise<{
     owner: UserEntity;
     workspace: WorkspaceEntity;
@@ -159,7 +192,11 @@ export class OrbivaAdminWorkspaceProvisioningService {
     if (isDefined(workspaceWithSubdomain)) {
       if (
         !isDefined(existingOwner) ||
-        !(await this.isRetryBySameOwner(existingOwner, workspaceWithSubdomain))
+        !(await this.isRetryBySameOwner(
+          existingOwner,
+          workspaceWithSubdomain,
+          supportUserId,
+        ))
       ) {
         throw new ConflictException(
           'Subdomain already taken (SUBDOMAIN_ALREADY_TAKEN)',
@@ -244,10 +281,11 @@ export class OrbivaAdminWorkspaceProvisioningService {
   }
 
   // A creation still pending is resumed by any of its members; a finished one is
-  // only returned to an owner who is still its sole member.
+  // only returned to an owner who is still its sole member besides the support user.
   private async isRetryBySameOwner(
     owner: UserEntity,
     workspace: WorkspaceEntity,
+    supportUserId: string | undefined,
   ): Promise<boolean> {
     if (
       isDefined(workspace.deletedAt) ||
@@ -266,7 +304,10 @@ export class OrbivaAdminWorkspaceProvisioningService {
     }
 
     const otherMemberCount = await this.userWorkspaceRepository.count({
-      where: { workspaceId: workspace.id, userId: Not(In([owner.id])) },
+      where: {
+        workspaceId: workspace.id,
+        userId: Not(In([owner.id, supportUserId].filter(isDefined))),
+      },
     });
 
     return otherMemberCount === 0;
@@ -282,6 +323,103 @@ export class OrbivaAdminWorkspaceProvisioningService {
       !owner.canAccessFullAdminPanel &&
       (await this.userWorkspaceService.countUserWorkspaces(owner.id)) === 1
     );
+  }
+
+  // Idempotent: a retry completes a partial addition and never changes a role already set.
+  private async addSupportUserAsAdmin({
+    workspace,
+    owner,
+    supportUserEmail,
+    existingSupportUser,
+  }: {
+    workspace: WorkspaceEntity;
+    owner: UserEntity;
+    supportUserEmail: string | undefined;
+    existingSupportUser: UserEntity | null;
+  }): Promise<string | null> {
+    if (!isNonEmptyString(supportUserEmail)) {
+      return null;
+    }
+
+    if (supportUserEmail === owner.email) {
+      return owner.id;
+    }
+
+    try {
+      const supportUser =
+        existingSupportUser ??
+        (await this.userRepository.save(
+          this.userRepository.create({
+            email: supportUserEmail,
+            firstName: '',
+            lastName: '',
+            isEmailVerified: true,
+            canImpersonate: false,
+            canAccessFullAdminPanel: false,
+          }),
+        ));
+
+      const userWorkspace =
+        (await this.userWorkspaceService.checkUserWorkspaceExists(
+          supportUser.id,
+          workspace.id,
+        )) ??
+        (await this.userWorkspaceService.create({
+          userId: supportUser.id,
+          workspaceId: workspace.id,
+          isExistingUser: isDefined(existingSupportUser),
+          locale: supportUser.locale,
+        }));
+
+      await this.userWorkspaceService.createWorkspaceMember(
+        workspace.id,
+        supportUser,
+      );
+      await this.workspaceCacheService.invalidateAndRecompute(workspace.id, [
+        'flatWorkspaceMemberMaps',
+      ]);
+
+      const { flatRoleMaps, flatRoleTargetMaps } =
+        await this.workspaceCacheService.getOrRecompute(workspace.id, [
+          'flatRoleMaps',
+          'flatRoleTargetMaps',
+        ]);
+
+      const hasRole = isDefined(
+        findFlatRoleTargetFromForeignKey({
+          flatRoleTargetMaps,
+          targetMetadataForeignKey: 'userWorkspaceId',
+          targetId: userWorkspace.id,
+        }),
+      );
+
+      if (!hasRole) {
+        const adminRole = findFlatEntityByUniversalIdentifier({
+          flatEntityMaps: flatRoleMaps,
+          universalIdentifier: STANDARD_ROLE.admin.universalIdentifier,
+        });
+
+        if (!isDefined(adminRole)) {
+          throw new Error('Standard Admin role not found');
+        }
+
+        await this.roleAssignmentWriteService.assignRoleToUserWorkspaces({
+          workspaceId: workspace.id,
+          userWorkspaceIds: [userWorkspace.id],
+          roleId: adminRole.id,
+        });
+      }
+
+      return supportUser.id;
+    } catch (error) {
+      this.logger.error(
+        `create-workspace ${workspace.id}: support user addition failed`,
+        error instanceof Error ? error.stack : undefined,
+      );
+      throw new InternalServerErrorException(
+        `Workspace ${workspace.id} was created but the support user was not added; retry the same request to complete it`,
+      );
+    }
   }
 
   private async validateSubdomainOrThrow(subdomain: string): Promise<void> {
