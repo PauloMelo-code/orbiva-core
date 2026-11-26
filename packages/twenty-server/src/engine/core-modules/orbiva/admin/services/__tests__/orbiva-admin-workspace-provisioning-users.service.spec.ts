@@ -23,6 +23,7 @@ describe('OrbivaAdminWorkspaceProvisioningService users', () => {
     userRepository,
     userWorkspaceService,
     config,
+    onboardingService,
     workspaceService,
     savedEntity,
   } = testContext;
@@ -90,6 +91,34 @@ describe('OrbivaAdminWorkspaceProvisioningService users', () => {
         queryRunner,
       );
       expect(activatedUser()).toMatchObject({ locale: 'en' });
+    });
+  });
+
+  describe('onboarding', () => {
+    it('does not set the mailbox and team invite steps', async () => {
+      await service.create(INPUT);
+
+      expect(onboardingService.setOnboardingConnectAccountPending).not.toHaveBeenCalled();
+      expect(onboardingService.setOnboardingInviteTeamPending).not.toHaveBeenCalled();
+    });
+
+    it('sets the profile step only for a new owner created without a first name', async () => {
+      await service.create(INPUT);
+      expect(onboardingService.setOnboardingCreateProfilePending).not.toHaveBeenCalled();
+
+      const result = await service.create({ ...INPUT, ownerFirstName: ' ' });
+      expect(onboardingService.setOnboardingCreateProfilePending).toHaveBeenCalledWith(
+        { userId: 'new-user-id', workspaceId: result.workspaceId, value: true },
+        queryRunner,
+      );
+    });
+
+    it('does not set the profile step for a pre-existing owner', async () => {
+      userRepository.findOne.mockResolvedValue(buildUser({ firstName: '' }));
+
+      await service.create({ ...INPUT, ownerFirstName: undefined });
+
+      expect(onboardingService.setOnboardingCreateProfilePending).not.toHaveBeenCalled();
     });
   });
 });

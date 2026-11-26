@@ -267,18 +267,14 @@ export class OrbivaAdminWorkspaceProvisioningService {
         queryRunner,
       );
 
-      await this.onboardingService.setOnboardingConnectAccountPending(
-        { userId: owner.id, workspaceId, value: true },
-        queryRunner,
-      );
-      await this.onboardingService.setOnboardingCreateProfilePending(
-        { userId: owner.id, workspaceId, value: true },
-        queryRunner,
-      );
-      await this.onboardingService.setOnboardingInviteTeamPending(
-        { workspaceId, value: true },
-        queryRunner,
-      );
+      // The agency invites the team and connects mailboxes itself: no such onboarding steps.
+      // The profile step only asks for a name the agency did not give.
+      if (!isDefined(existingOwner) && !isNonEmptyString(owner.firstName)) {
+        await this.onboardingService.setOnboardingCreateProfilePending(
+          { userId: owner.id, workspaceId, value: true },
+          queryRunner,
+        );
+      }
 
       return { owner, workspace, isResumed: false };
     });
