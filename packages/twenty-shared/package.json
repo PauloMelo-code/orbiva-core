@@ -161,6 +161,14 @@
       },
       "require": "./dist/metadata/index.cjs"
     },
+    "./orbiva": {
+      "types": "./dist/orbiva/index.d.ts",
+      "import": {
+        "development": "./dist/dev/orbiva/index.mjs",
+        "default": "./dist/orbiva/index.mjs"
+      },
+      "require": "./dist/orbiva/index.cjs"
+    },
     "./pending-wake-up": {
       "types": "./dist/pending-wake-up/index.d.ts",
       "import": {
@@ -247,6 +255,7 @@
     "logic-function",
     "markdown",
     "metadata",
+    "orbiva",
     "pending-wake-up",
     "testing",
     "timeline",
@@ -291,6 +300,9 @@
       ],
       "metadata": [
         "dist/metadata/index.d.ts"
+      ],
+      "orbiva": [
+        "dist/orbiva/index.d.ts"
       ],
       "pending-wake-up": [
         "dist/pending-wake-up/index.d.ts"

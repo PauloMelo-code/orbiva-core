@@ -8,6 +8,7 @@ import {
   setupI18n,
 } from '@lingui/core';
 import { compileMessage } from '@lingui/message-utils/compileMessage';
+import { rebrandMessagesFromEnv } from 'twenty-shared/orbiva';
 import { type APP_LOCALES, SOURCE_LOCALE } from 'twenty-shared/translations';
 
 import { messages as afMessages } from 'src/engine/core-modules/i18n/locales/generated/af-ZA';
@@ -54,7 +55,7 @@ export class I18nService implements OnModuleInit {
   async loadTranslations() {
     // The global singleton backs server-side t`` with no compiled catalog, so it needs a runtime compiler; since lingui 5.9 it also throws unless a locale is active.
     i18n.setMessagesCompiler(compileMessage);
-    i18n.load(SOURCE_LOCALE, enMessages);
+    i18n.load(SOURCE_LOCALE, rebrandMessagesFromEnv(enMessages));
     i18n.activate(SOURCE_LOCALE);
 
     const messagesByLocale: Record<keyof typeof APP_LOCALES, Messages> = {
@@ -101,7 +102,7 @@ export class I18nService implements OnModuleInit {
       const localeI18n = setupI18n();
 
       localeI18n.setMessagesCompiler(compileMessage);
-      localeI18n.load(locale, messages);
+      localeI18n.load(locale, rebrandMessagesFromEnv(messages));
       localeI18n.activate(locale);
 
       this.i18nInstancesMap[locale] = localeI18n;

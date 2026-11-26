@@ -25,6 +25,14 @@ check "product-brand-config"   packages/twenty-server/src/engine/core-modules/tw
 check "product-brand-urls-config"   packages/twenty-server/src/engine/core-modules/twenty-config/config-variables.ts   "ORBIVA_SUPPORT_URL: string;"
 check "html-brand-applied"   packages/twenty-server/src/engine/core-modules/frontend/frontend.service.ts   "await this.orbivaHtmlBrandService.apply("
 check "html-brand-module"   packages/twenty-server/src/engine/core-modules/frontend/frontend.module.ts   "OrbivaBrandingModule,"
+# Product name in compiled translations (server, e-mails, front).
+check "shared-orbiva-export"   packages/twenty-shared/package.json   '"./orbiva": {'
+check "shared-orbiva-outputs"   packages/twenty-shared/project.json   '"{projectRoot}/orbiva/dist",'
+check "i18n-factory-rebrand"   packages/twenty-shared/src/i18n/create-i18n-instance-factory.ts   "i18n.load(locale, rebrandMessagesFromEnv(localeMessages));"
+check "server-i18n-rebrand-en"   packages/twenty-server/src/engine/core-modules/i18n/i18n.service.ts   "i18n.load(SOURCE_LOCALE, rebrandMessagesFromEnv(enMessages));"
+check "server-i18n-rebrand-locales"   packages/twenty-server/src/engine/core-modules/i18n/i18n.service.ts   "localeI18n.load(locale, rebrandMessagesFromEnv(messages));"
+check "front-i18n-rebrand"   packages/twenty-front/src/utils/i18n/dynamicActivate.ts   "rebrandMessages(messages, getOrbivaBrand().productName)"
+check "front-default-title"   packages/twenty-front/src/utils/title-utils.ts   "return getOrbivaBrand().productName;"
 if [ "$(grep -c "ENV THREADS_WORKER_INIT_TIMEOUT=120000" packages/twenty-docker/twenty/Dockerfile)" != "2" ]; then
   echo "MISSING PATCH: build-worker-timeout (Dockerfile must set it in both build stages)"; fail=1
 fi

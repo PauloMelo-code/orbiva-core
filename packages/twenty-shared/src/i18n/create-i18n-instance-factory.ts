@@ -1,5 +1,6 @@
 import { setupI18n, type I18n, type Messages } from '@lingui/core';
 
+import { rebrandMessagesFromEnv } from '@/orbiva/rebrand-messages';
 import { type AppLocale } from '@/translations/constants/AppLocales';
 import { SOURCE_LOCALE } from '@/translations/constants/SourceLocale';
 
@@ -20,7 +21,7 @@ export const createI18nInstanceFactory = (
     const localeMessages = messagesByLocale[locale] ?? fallbackMessages;
 
     const i18n = setupI18n();
-    i18n.load(locale, localeMessages);
+    i18n.load(locale, rebrandMessagesFromEnv(localeMessages));
     i18n.activate(locale);
 
     cache[locale] = i18n;

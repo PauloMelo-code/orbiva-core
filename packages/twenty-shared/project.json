@@ -34,6 +34,8 @@
         "{projectRoot}/markdown/dist",
         "{projectRoot}/metadata/package.json",
         "{projectRoot}/metadata/dist",
+        "{projectRoot}/orbiva/package.json",
+        "{projectRoot}/orbiva/dist",
         "{projectRoot}/pending-wake-up/package.json",
         "{projectRoot}/pending-wake-up/dist",
         "{projectRoot}/testing/package.json",

@@ -1,9 +1,12 @@
 import { i18n } from '@lingui/core';
+import { rebrandMessages } from 'twenty-shared/orbiva';
 import {
   APP_LOCALES,
   getLocaleTextDirection,
   SOURCE_LOCALE,
 } from 'twenty-shared/translations';
+
+import { getOrbivaBrand } from '@/orbiva/brand/utils/getOrbivaBrand';
 
 let latestRequestedLocale: keyof typeof APP_LOCALES | undefined;
 
@@ -38,7 +41,7 @@ export const dynamicActivate = async (locale: keyof typeof APP_LOCALES) => {
     return;
   }
 
-  i18n.load(locale, messages);
+  i18n.load(locale, rebrandMessages(messages, getOrbivaBrand().productName));
   i18n.activate(locale);
   applyDocumentLocale(locale);
 };

@@ -1,3 +1,5 @@
+import { ORBIVA_BRAND_ELEMENT_ID } from 'twenty-shared/orbiva';
+
 import { escapeHtml } from 'src/engine/core-modules/emailing-domain/utils/escape-html.util';
 import { serializeJsonForHtmlScript } from 'src/engine/core-modules/frontend/utils/serialize-json-for-html-script.util';
 import { type OrbivaProductBrand } from 'src/engine/core-modules/orbiva/branding/orbiva-product-brand.service';
@@ -5,7 +7,6 @@ import { type OrbivaWorkspaceBrand } from 'src/engine/core-modules/orbiva/brandi
 import { buildAccentCss } from 'src/engine/core-modules/orbiva/branding/utils/build-accent-css.util';
 import { isHexColor } from 'src/engine/core-modules/orbiva/branding/utils/is-hex-color.util';
 
-export const ORBIVA_BRAND_ELEMENT_ID = 'orbiva-brand';
 export const ORBIVA_WORKSPACE_ACCENT_ELEMENT_ID = 'orbiva-workspace-accent';
 
 const TITLE_META_KEYS = new Set(['og:title', 'twitter:title']);
