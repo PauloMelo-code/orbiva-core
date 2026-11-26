@@ -4,17 +4,19 @@ import {
   Injectable,
   InternalServerErrorException,
   Logger,
+  NotFoundException,
 } from '@nestjs/common';
 
 import { addDays } from 'date-fns';
 import { isDefined } from 'twenty-shared/utils';
 import { WorkspaceActivationStatus } from 'twenty-shared/workspace';
 
-import { ApiKeyRoleService } from 'src/engine/core-modules/api-key/services/api-key-role.service';
 import { ApiKeyService } from 'src/engine/core-modules/api-key/services/api-key.service';
 import { type CreateOrbivaApiKeyInput } from 'src/engine/core-modules/orbiva/admin/dtos/create-orbiva-api-key.input';
 import { OrbivaAdminWorkspaceQueryService } from 'src/engine/core-modules/orbiva/admin/services/orbiva-admin-workspace-query.service';
 import { WorkspaceService } from 'src/engine/core-modules/workspace/services/workspace.service';
+import { findFlatEntityByUniversalIdentifier } from 'src/engine/metadata-modules/flat-entity/utils/find-flat-entity-by-universal-identifier.util';
+import { WorkspaceCacheService } from 'src/engine/workspace-cache/services/workspace-cache.service';
 
 export type OrbivaApiKeyCreatedDto = {
   apiKeyId: string;
@@ -43,7 +45,7 @@ export class OrbivaAdminWorkspaceAccessService {
     private readonly orbivaAdminWorkspaceQueryService: OrbivaAdminWorkspaceQueryService,
     private readonly workspaceService: WorkspaceService,
     private readonly apiKeyService: ApiKeyService,
-    private readonly apiKeyRoleService: ApiKeyRoleService,
+    private readonly workspaceCacheService: WorkspaceCacheService,
   ) {}
 
   async createApiKey(
@@ -52,18 +54,26 @@ export class OrbivaAdminWorkspaceAccessService {
   ): Promise<OrbivaApiKeyCreatedDto> {
     await this.orbivaAdminWorkspaceQueryService.findOneOrThrow(workspaceId);
 
-    // ApiKeyService.create does not check that the role may be bound to a key.
-    const assignableRoles =
-      await this.apiKeyRoleService.getApiKeyAssignableRoles(workspaceId);
-    const role = assignableRoles.find(
-      (assignableRole) =>
-        assignableRole.label === input.roleLabel &&
-        assignableRole.canBeAssignedToApiKeys,
+    // Labels can be renamed by the client's admin; universal identifiers cannot.
+    const { flatRoleMaps } = await this.workspaceCacheService.getOrRecompute(
+      workspaceId,
+      ['flatRoleMaps'],
     );
+    const role = findFlatEntityByUniversalIdentifier({
+      flatEntityMaps: flatRoleMaps,
+      universalIdentifier: input.roleUniversalIdentifier,
+    });
 
     if (!isDefined(role)) {
+      throw new NotFoundException(
+        `Role ${input.roleUniversalIdentifier} not found in workspace ${workspaceId}`,
+      );
+    }
+
+    // ApiKeyService.create does not check that the role may be bound to a key.
+    if (!role.canBeAssignedToApiKeys) {
       throw new BadRequestException(
-        `Role "${input.roleLabel}" does not exist or cannot be assigned to API keys`,
+        `Role ${input.roleUniversalIdentifier} cannot be assigned to API keys`,
       );
     }
 

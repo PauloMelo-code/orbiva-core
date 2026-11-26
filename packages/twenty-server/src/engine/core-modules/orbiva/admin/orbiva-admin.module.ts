@@ -20,6 +20,7 @@ import { UserWorkspaceModule } from 'src/engine/core-modules/user-workspace/user
 import { UserEntity } from 'src/engine/core-modules/user/user.entity';
 import { WorkspaceEntity } from 'src/engine/core-modules/workspace/workspace.entity';
 import { WorkspaceModule } from 'src/engine/core-modules/workspace/workspace.module';
+import { WorkspaceCacheModule } from 'src/engine/workspace-cache/workspace-cache.module';
 
 // ResetPasswordService is resolved through ModuleRef because AuthModule does not export it.
 @Module({
@@ -38,6 +39,7 @@ import { WorkspaceModule } from 'src/engine/core-modules/workspace/workspace.mod
     SubdomainManagerModule,
     UserWorkspaceModule,
     WorkspaceDomainsModule,
+    WorkspaceCacheModule,
     WorkspaceModule,
   ],
   controllers: [OrbivaAdminController],

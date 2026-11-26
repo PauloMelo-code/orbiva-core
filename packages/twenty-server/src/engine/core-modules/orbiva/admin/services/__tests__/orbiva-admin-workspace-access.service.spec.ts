@@ -5,21 +5,39 @@ import {
 } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 
+import { plainToInstance } from 'class-transformer';
+import { validate } from 'class-validator';
+
 import { WorkspaceActivationStatus } from 'twenty-shared/workspace';
 
-import { ApiKeyRoleService } from 'src/engine/core-modules/api-key/services/api-key-role.service';
 import { ApiKeyService } from 'src/engine/core-modules/api-key/services/api-key.service';
+import { CreateOrbivaApiKeyInput } from 'src/engine/core-modules/orbiva/admin/dtos/create-orbiva-api-key.input';
 import { OrbivaAdminWorkspaceAccessService } from 'src/engine/core-modules/orbiva/admin/services/orbiva-admin-workspace-access.service';
 import { OrbivaAdminWorkspaceQueryService } from 'src/engine/core-modules/orbiva/admin/services/orbiva-admin-workspace-query.service';
 import { WorkspaceService } from 'src/engine/core-modules/workspace/services/workspace.service';
+import { WorkspaceCacheService } from 'src/engine/workspace-cache/services/workspace-cache.service';
 
 const WORKSPACE_ID = '7f1c2b4e-1111-4a3b-9c2d-000000000001';
 
+const ROLE_UNIVERSAL_IDENTIFIER = '9b1d0c3e-2222-4f5a-8b6c-000000000002';
+
 const API_KEY_INPUT = {
   name: 'Agency panel',
-  roleLabel: 'Admin',
+  roleUniversalIdentifier: ROLE_UNIVERSAL_IDENTIFIER,
   expiresInDays: 30,
 };
+
+const givenRolesInWorkspace = (
+  workspaceCacheService: { getOrRecompute: jest.Mock },
+  roles: { id: string; universalIdentifier: string; canBeAssignedToApiKeys: boolean }[],
+) =>
+  workspaceCacheService.getOrRecompute.mockResolvedValue({
+    flatRoleMaps: {
+      byUniversalIdentifier: Object.fromEntries(
+        roles.map((role) => [role.universalIdentifier, role]),
+      ),
+    },
+  });
 
 describe('OrbivaAdminWorkspaceAccessService', () => {
   const queryService = { findOneOrThrow: jest.fn() };
@@ -31,7 +49,7 @@ describe('OrbivaAdminWorkspaceAccessService', () => {
     create: jest.fn(),
     generateApiKeyToken: jest.fn(),
   };
-  const apiKeyRoleService = { getApiKeyAssignableRoles: jest.fn() };
+  const workspaceCacheService = { getOrRecompute: jest.fn() };
   let service: OrbivaAdminWorkspaceAccessService;
 
   beforeEach(async () => {
@@ -46,27 +64,39 @@ describe('OrbivaAdminWorkspaceAccessService', () => {
         { provide: OrbivaAdminWorkspaceQueryService, useValue: queryService },
         { provide: WorkspaceService, useValue: workspaceService },
         { provide: ApiKeyService, useValue: apiKeyService },
-        { provide: ApiKeyRoleService, useValue: apiKeyRoleService },
+        { provide: WorkspaceCacheService, useValue: workspaceCacheService },
       ],
     }).compile();
 
     service = testingModule.get(OrbivaAdminWorkspaceAccessService);
   });
 
-  it('refuses a role that does not exist with 400', async () => {
-    apiKeyRoleService.getApiKeyAssignableRoles.mockResolvedValue([
-      { id: 'member-role-id', label: 'Member', canBeAssignedToApiKeys: true },
+  it('answers 404 for a role universal identifier unknown in this workspace', async () => {
+    givenRolesInWorkspace(workspaceCacheService, [
+      {
+        id: 'member-role-id',
+        universalIdentifier: '9b1d0c3e-3333-4f5a-8b6c-000000000003',
+        canBeAssignedToApiKeys: true,
+      },
     ]);
 
     await expect(
       service.createApiKey(WORKSPACE_ID, API_KEY_INPUT),
-    ).rejects.toBeInstanceOf(BadRequestException);
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(workspaceCacheService.getOrRecompute).toHaveBeenCalledWith(
+      WORKSPACE_ID,
+      ['flatRoleMaps'],
+    );
     expect(apiKeyService.create).not.toHaveBeenCalled();
   });
 
   it('refuses a role that cannot be assigned to api keys with 400', async () => {
-    apiKeyRoleService.getApiKeyAssignableRoles.mockResolvedValue([
-      { id: 'admin-role-id', label: 'Admin', canBeAssignedToApiKeys: false },
+    givenRolesInWorkspace(workspaceCacheService, [
+      {
+        id: 'admin-role-id',
+        universalIdentifier: ROLE_UNIVERSAL_IDENTIFIER,
+        canBeAssignedToApiKeys: false,
+      },
     ]);
 
     await expect(
@@ -75,10 +105,14 @@ describe('OrbivaAdminWorkspaceAccessService', () => {
     expect(apiKeyService.create).not.toHaveBeenCalled();
   });
 
-  it('creates the key and returns its token once', async () => {
+  it('creates the key with the role found by universal identifier and returns its token once', async () => {
     jest.setSystemTime(new Date('2026-03-01T00:00:00.000Z'));
-    apiKeyRoleService.getApiKeyAssignableRoles.mockResolvedValue([
-      { id: 'admin-role-id', label: 'Admin', canBeAssignedToApiKeys: true },
+    givenRolesInWorkspace(workspaceCacheService, [
+      {
+        id: 'admin-role-id',
+        universalIdentifier: ROLE_UNIVERSAL_IDENTIFIER,
+        canBeAssignedToApiKeys: true,
+      },
     ]);
     apiKeyService.create.mockResolvedValue({ id: 'api-key-id' });
     apiKeyService.generateApiKeyToken.mockResolvedValue({ token: 'jwt-token' });
@@ -202,6 +236,22 @@ describe('OrbivaAdminWorkspaceAccessService', () => {
       expect(workspaceService.reactivateWorkspace).not.toHaveBeenCalled();
     },
   );
+
+  it('requires a UUID roleUniversalIdentifier and no longer accepts roleLabel', async () => {
+    const validateInput = (body: object) =>
+      validate(plainToInstance(CreateOrbivaApiKeyInput, body), {
+        whitelist: true,
+        forbidNonWhitelisted: true,
+      });
+
+    expect(await validateInput(API_KEY_INPUT)).toHaveLength(0);
+    expect(
+      await validateInput({ ...API_KEY_INPUT, roleUniversalIdentifier: 'Admin' }),
+    ).not.toHaveLength(0);
+    expect(
+      await validateInput({ ...API_KEY_INPUT, roleLabel: 'Admin' }),
+    ).not.toHaveLength(0);
+  });
 
   it('answers 404 for an unknown workspace id', async () => {
     queryService.findOneOrThrow.mockRejectedValue(new NotFoundException());

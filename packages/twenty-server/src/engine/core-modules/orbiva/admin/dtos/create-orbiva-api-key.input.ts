@@ -1,13 +1,12 @@
-import { IsInt, IsString, Length, Max, Min } from 'class-validator';
+import { IsInt, IsString, IsUUID, Length, Max, Min } from 'class-validator';
 
 export class CreateOrbivaApiKeyInput {
   @IsString()
   @Length(1, 60)
   name: string;
 
-  @IsString()
-  @Length(1, 100)
-  roleLabel: string;
+  @IsUUID()
+  roleUniversalIdentifier: string;
 
   @IsInt()
   @Min(1)
