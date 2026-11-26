@@ -1,4 +1,8 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 
 import { WorkspaceActivationStatus } from 'twenty-shared/workspace';
@@ -102,53 +106,102 @@ describe('OrbivaAdminWorkspaceAccessService', () => {
     });
   });
 
-  it('suspends through WorkspaceService and returns the re-read status', async () => {
-    workspaceService.suspendWorkspace.mockResolvedValue(true);
+  const givenStatusThen = (
+    activationStatus: WorkspaceActivationStatus,
+    statusAfterCall: WorkspaceActivationStatus,
+  ) => {
     queryService.findOneOrThrow
-      .mockResolvedValueOnce({
+      .mockReset()
+      .mockResolvedValueOnce({ id: WORKSPACE_ID, activationStatus })
+      .mockResolvedValue({
         id: WORKSPACE_ID,
-        activationStatus: WorkspaceActivationStatus.ACTIVE,
-      })
-      .mockResolvedValueOnce({
-        id: WORKSPACE_ID,
-        activationStatus: WorkspaceActivationStatus.SUSPENDED,
+        activationStatus: statusAfterCall,
       });
+  };
 
-    const result = await service.suspend(WORKSPACE_ID);
-
-    expect(workspaceService.suspendWorkspace).toHaveBeenCalledWith(WORKSPACE_ID);
-    expect(result).toEqual({
-      workspaceId: WORKSPACE_ID,
-      activationStatus: WorkspaceActivationStatus.SUSPENDED,
-    });
-  });
-
-  it('does not throw when suspending an already suspended workspace', async () => {
-    workspaceService.suspendWorkspace.mockResolvedValue(false);
-    queryService.findOneOrThrow.mockResolvedValue({
-      id: WORKSPACE_ID,
-      activationStatus: WorkspaceActivationStatus.SUSPENDED,
-    });
+  it.each([
+    WorkspaceActivationStatus.ACTIVE,
+    WorkspaceActivationStatus.CREATED,
+  ])('suspends a %s workspace through upstream', async (activationStatus) => {
+    givenStatusThen(activationStatus, WorkspaceActivationStatus.SUSPENDED);
 
     await expect(service.suspend(WORKSPACE_ID)).resolves.toEqual({
       workspaceId: WORKSPACE_ID,
       activationStatus: WorkspaceActivationStatus.SUSPENDED,
     });
+    expect(workspaceService.suspendWorkspace).toHaveBeenCalledWith(WORKSPACE_ID);
   });
 
-  it('reactivates through WorkspaceService and returns the re-read status', async () => {
-    workspaceService.reactivateWorkspace.mockResolvedValue(true);
-
-    const result = await service.reactivate(WORKSPACE_ID);
-
-    expect(workspaceService.reactivateWorkspace).toHaveBeenCalledWith(
-      WORKSPACE_ID,
+  it('answers 200 for an already suspended workspace without calling upstream again', async () => {
+    givenStatusThen(
+      WorkspaceActivationStatus.SUSPENDED,
+      WorkspaceActivationStatus.SUSPENDED,
     );
-    expect(result).toEqual({
+
+    await expect(service.suspend(WORKSPACE_ID)).resolves.toEqual({
+      workspaceId: WORKSPACE_ID,
+      activationStatus: WorkspaceActivationStatus.SUSPENDED,
+    });
+    expect(workspaceService.suspendWorkspace).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    WorkspaceActivationStatus.PENDING_CREATION,
+    WorkspaceActivationStatus.ONGOING_CREATION,
+    WorkspaceActivationStatus.INACTIVE,
+  ])('refuses to suspend a %s workspace with 409', async (activationStatus) => {
+    givenStatusThen(activationStatus, activationStatus);
+
+    await expect(service.suspend(WORKSPACE_ID)).rejects.toBeInstanceOf(
+      ConflictException,
+    );
+    expect(workspaceService.suspendWorkspace).not.toHaveBeenCalled();
+  });
+
+  it('reactivates a suspended workspace through upstream', async () => {
+    givenStatusThen(
+      WorkspaceActivationStatus.SUSPENDED,
+      WorkspaceActivationStatus.ACTIVE,
+    );
+
+    await expect(service.reactivate(WORKSPACE_ID)).resolves.toEqual({
       workspaceId: WORKSPACE_ID,
       activationStatus: WorkspaceActivationStatus.ACTIVE,
     });
+    expect(workspaceService.reactivateWorkspace).toHaveBeenCalledWith(
+      WORKSPACE_ID,
+    );
   });
+
+  it('answers 200 for an already active workspace without calling upstream', async () => {
+    givenStatusThen(
+      WorkspaceActivationStatus.ACTIVE,
+      WorkspaceActivationStatus.ACTIVE,
+    );
+
+    await expect(service.reactivate(WORKSPACE_ID)).resolves.toEqual({
+      workspaceId: WORKSPACE_ID,
+      activationStatus: WorkspaceActivationStatus.ACTIVE,
+    });
+    expect(workspaceService.reactivateWorkspace).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    WorkspaceActivationStatus.PENDING_CREATION,
+    WorkspaceActivationStatus.ONGOING_CREATION,
+    WorkspaceActivationStatus.CREATED,
+    WorkspaceActivationStatus.INACTIVE,
+  ])(
+    'refuses to reactivate a %s workspace with 409',
+    async (activationStatus) => {
+      givenStatusThen(activationStatus, activationStatus);
+
+      await expect(service.reactivate(WORKSPACE_ID)).rejects.toBeInstanceOf(
+        ConflictException,
+      );
+      expect(workspaceService.reactivateWorkspace).not.toHaveBeenCalled();
+    },
+  );
 
   it('answers 404 for an unknown workspace id', async () => {
     queryService.findOneOrThrow.mockRejectedValue(new NotFoundException());

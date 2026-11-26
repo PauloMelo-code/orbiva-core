@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   InternalServerErrorException,
   Logger,
@@ -7,6 +8,7 @@ import {
 
 import { addDays } from 'date-fns';
 import { isDefined } from 'twenty-shared/utils';
+import { WorkspaceActivationStatus } from 'twenty-shared/workspace';
 
 import { ApiKeyRoleService } from 'src/engine/core-modules/api-key/services/api-key-role.service';
 import { ApiKeyService } from 'src/engine/core-modules/api-key/services/api-key.service';
@@ -24,6 +26,13 @@ export type OrbivaWorkspaceActivationDto = {
   workspaceId: string;
   activationStatus: string;
 };
+
+// Upstream suspends any status and reactivates CREATED, which would turn a
+// half-initialised workspace into an ACTIVE one.
+const SUSPENDABLE_STATUSES: string[] = [
+  WorkspaceActivationStatus.ACTIVE,
+  WorkspaceActivationStatus.CREATED,
+];
 
 @Injectable()
 // oxlint-disable-next-line twenty/inject-workspace-repository
@@ -87,7 +96,19 @@ export class OrbivaAdminWorkspaceAccessService {
   }
 
   async suspend(workspaceId: string): Promise<OrbivaWorkspaceActivationDto> {
-    await this.orbivaAdminWorkspaceQueryService.findOneOrThrow(workspaceId);
+    const { activationStatus } =
+      await this.orbivaAdminWorkspaceQueryService.findOneOrThrow(workspaceId);
+
+    if (activationStatus === WorkspaceActivationStatus.SUSPENDED) {
+      return { workspaceId, activationStatus };
+    }
+
+    if (!SUSPENDABLE_STATUSES.includes(activationStatus)) {
+      throw new ConflictException(
+        `Workspace ${workspaceId} cannot be suspended while ${activationStatus}`,
+      );
+    }
+
     await this.workspaceService.suspendWorkspace(workspaceId);
     this.logger.log(`suspend-workspace ${workspaceId}`);
 
@@ -95,7 +116,19 @@ export class OrbivaAdminWorkspaceAccessService {
   }
 
   async reactivate(workspaceId: string): Promise<OrbivaWorkspaceActivationDto> {
-    await this.orbivaAdminWorkspaceQueryService.findOneOrThrow(workspaceId);
+    const { activationStatus } =
+      await this.orbivaAdminWorkspaceQueryService.findOneOrThrow(workspaceId);
+
+    if (activationStatus === WorkspaceActivationStatus.ACTIVE) {
+      return { workspaceId, activationStatus };
+    }
+
+    if (activationStatus !== WorkspaceActivationStatus.SUSPENDED) {
+      throw new ConflictException(
+        `Workspace ${workspaceId} cannot be reactivated while ${activationStatus}`,
+      );
+    }
+
     await this.workspaceService.reactivateWorkspace(workspaceId);
     this.logger.log(`reactivate-workspace ${workspaceId}`);
 
