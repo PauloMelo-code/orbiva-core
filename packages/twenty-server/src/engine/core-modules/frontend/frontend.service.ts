@@ -231,7 +231,7 @@ export class FrontendService {
       response
         .status(503)
         .type('text')
-        .send('Unable to load Twenty. Please try again.');
+        .send(this.orbivaHtmlBrandService.getUnavailableText());
     }
   }
 }

@@ -61,6 +61,9 @@ check "nav-docs-hidden"   packages/twenty-front/src/modules/settings/hooks/useSe
 check "front-default-workspace-logo"   packages/twenty-front/src/modules/ui/navigation/navigation-drawer/constants/DefaultWorkspaceLogo.ts   "'/images/icons/android/android-launchericon-192-192.png'"
 check "login-footer-links"   packages/twenty-front/src/modules/auth/sign-in-up/components/FooterNote.tsx   "<OrbivaFooterNote onBypass="
 check "docs-url-branded"   packages/twenty-front/src/modules/support/utils/getDocumentationUrl.ts   "return getOrbivaLinkUrl('docs', null) ?? '';"
+check "frontend-503-text"   packages/twenty-server/src/engine/core-modules/frontend/frontend.service.ts   ".send(this.orbivaHtmlBrandService.getUnavailableText());"
+check "timeline-system-author"   packages/twenty-front/src/modules/activities/timeline-activities/utils/getTimelineActivityAuthorFullName.ts   "return getOrbivaBrand().productName;"
+check "nav-default-link"   packages/twenty-front/src/modules/navigation-menu-item/edit/hooks/useNavigationMenuItemAddOptions.tsx   "name: getOrbivaBrand().productName,"
 if [ "$(grep -c "ENV THREADS_WORKER_INIT_TIMEOUT=120000" packages/twenty-docker/twenty/Dockerfile)" != "2" ]; then
   echo "MISSING PATCH: build-worker-timeout (Dockerfile must set it in both build stages)"; fail=1
 fi

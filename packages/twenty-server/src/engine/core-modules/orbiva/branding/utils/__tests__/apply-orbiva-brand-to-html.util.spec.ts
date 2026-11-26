@@ -7,6 +7,7 @@ const TEMPLATE = `<!doctype html>
 <html lang="en" translate="no" class="light">
   <head>
     <meta charset="UTF-8" />
+    <link rel="manifest" href="/manifest.json" crossorigin="use-credentials" />
     <meta name="theme-color" content="#000000" />
     <meta name="description" content="A modern open-source CRM" />
     <meta
@@ -169,6 +170,31 @@ describe('applyOrbivaBrandToHtml', () => {
 
     expect(html).not.toContain('<style');
     expect(getBrandJson(html).productName).toBe('Ótica CRM');
+  });
+
+  it('points the manifest link at the given href and keeps its other attributes', () => {
+    const html = applyOrbivaBrandToHtml(TEMPLATE, {
+      product: PRODUCT,
+      workspace: null,
+      manifestHref: '/orbiva-brand/manifest.webmanifest',
+    });
+
+    expect(html).toContain(
+      '<link rel="manifest" href="/orbiva-brand/manifest.webmanifest" crossorigin="use-credentials" />',
+    );
+    expect(html).not.toContain('/manifest.json');
+  });
+
+  it('keeps the upstream manifest link without an href', () => {
+    const html = applyOrbivaBrandToHtml(TEMPLATE, {
+      product: PRODUCT,
+      workspace: null,
+      manifestHref: null,
+    });
+
+    expect(html).toContain(
+      '<link rel="manifest" href="/manifest.json" crossorigin="use-credentials" />',
+    );
   });
 
   it('keeps the BEGIN/END Twenty Config marker untouched', () => {

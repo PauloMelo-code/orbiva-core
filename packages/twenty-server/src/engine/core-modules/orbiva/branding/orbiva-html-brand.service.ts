@@ -4,6 +4,10 @@ import { isDefined } from 'twenty-shared/utils';
 
 import { OrbivaProductBrandService } from 'src/engine/core-modules/orbiva/branding/orbiva-product-brand.service';
 import {
+  ORBIVA_WEB_MANIFEST_PATH,
+  OrbivaWebManifestService,
+} from 'src/engine/core-modules/orbiva/branding/orbiva-web-manifest.service';
+import {
   OrbivaWorkspaceBrandService,
   type OrbivaWorkspaceBrand,
 } from 'src/engine/core-modules/orbiva/branding/orbiva-workspace-brand.service';
@@ -17,6 +21,7 @@ export class OrbivaHtmlBrandService {
   constructor(
     private readonly orbivaProductBrandService: OrbivaProductBrandService,
     private readonly orbivaWorkspaceBrandService: OrbivaWorkspaceBrandService,
+    private readonly orbivaWebManifestService: OrbivaWebManifestService,
   ) {}
 
   async apply(
@@ -31,7 +36,16 @@ export class OrbivaHtmlBrandService {
             brand: await this.getWorkspaceBrandOrEmpty(workspace.id),
           }
         : null,
+      manifestHref:
+        this.orbivaWebManifestService.get() === null
+          ? null
+          : ORBIVA_WEB_MANIFEST_PATH,
     });
+  }
+
+  // Plain-text body of the 503 FrontendService sends when the page cannot be built.
+  getUnavailableText(): string {
+    return `Unable to load ${this.orbivaProductBrandService.get().productName}. Please try again.`;
   }
 
   // The page must still load with the default theme when the brand row cannot be read.

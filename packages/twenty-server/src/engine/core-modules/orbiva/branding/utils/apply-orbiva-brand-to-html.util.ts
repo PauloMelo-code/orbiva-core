@@ -1,3 +1,4 @@
+import { isNonEmptyString } from '@sniptt/guards';
 import { ORBIVA_BRAND_ELEMENT_ID } from 'twenty-shared/orbiva';
 
 import { escapeHtml } from 'src/engine/core-modules/emailing-domain/utils/escape-html.util';
@@ -52,9 +53,11 @@ export const applyOrbivaBrandToHtml = (
       displayName: string | null;
       brand: OrbivaWorkspaceBrand;
     } | null;
+    // Branded web manifest route; null keeps the upstream manifest link.
+    manifestHref?: string | null;
   },
 ): string => {
-  const { product, workspace } = input;
+  const { product, workspace, manifestHref } = input;
   const accentColor = workspace?.brand.accentColor;
 
   // A bad stored colour must never break the page: skip the style instead of throwing.
@@ -79,6 +82,11 @@ export const applyOrbivaBrandToHtml = (
       () => `<title>${escapeHtml(product.productName)}</title>`,
     )
     .replace(/<meta\b[^>]*>/g, (tag) => brandMetaTag(tag, product))
+    .replace(/<link\b[^>]*\brel="manifest"[^>]*>/g, (tag) =>
+      isNonEmptyString(manifestHref)
+        ? tag.replace(/\bhref="[^"]*"/, () => `href="${escapeHtml(manifestHref)}"`)
+        : tag,
+    )
     .replace(
       '</head>',
       () =>
