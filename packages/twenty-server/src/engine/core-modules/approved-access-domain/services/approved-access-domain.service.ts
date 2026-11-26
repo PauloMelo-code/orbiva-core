@@ -13,6 +13,7 @@ import {
 import { Repository } from 'typeorm';
 
 import { ApprovedAccessDomainEntity } from 'src/engine/core-modules/approved-access-domain/approved-access-domain.entity';
+import { getOrbivaEmailFrom } from 'src/engine/core-modules/orbiva/branding/utils/get-orbiva-email-from.util';
 import { InjectWorkspaceScopedRepository } from 'src/engine/twenty-orm/workspace-scoped-repository/inject-workspace-scoped-repository.decorator';
 import { WorkspaceScopedRepository } from 'src/engine/twenty-orm/workspace-scoped-repository/workspace-scoped-repository';
 import {
@@ -135,7 +136,10 @@ export class ApprovedAccessDomainService {
     const i18n = this.i18nService.getI18nInstance(sender.locale);
 
     await this.emailService.send({
-      from: `${sender.name.firstName} ${sender.name.lastName} (via Twenty) <${this.twentyConfigService.get('EMAIL_FROM_ADDRESS')}>`,
+      ...(await getOrbivaEmailFrom(this.twentyConfigService, {
+        workspaceId: workspace.id,
+        personName: `${sender.name.firstName} ${sender.name.lastName}`,
+      })),
       to,
       subject: i18n._(msg`Approve your access domain`),
       text,

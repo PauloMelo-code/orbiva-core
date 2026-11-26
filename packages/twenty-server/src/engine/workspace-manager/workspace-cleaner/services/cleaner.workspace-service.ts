@@ -25,6 +25,7 @@ import { I18nService } from 'src/engine/core-modules/i18n/i18n.service';
 import { InjectMessageQueue } from 'src/engine/core-modules/message-queue/decorators/message-queue.decorator';
 import { MessageQueue } from 'src/engine/core-modules/message-queue/message-queue.constants';
 import { MessageQueueService } from 'src/engine/core-modules/message-queue/services/message-queue.service';
+import { getOrbivaEmailFrom } from 'src/engine/core-modules/orbiva/branding/utils/get-orbiva-email-from.util';
 import { TwentyConfigService } from 'src/engine/core-modules/twenty-config/twenty-config.service';
 import { UserService } from 'src/engine/core-modules/user/services/user.service';
 import { UserVarsService } from 'src/engine/core-modules/user/user-vars/services/user-vars.service';
@@ -146,9 +147,7 @@ export class CleanerWorkspaceService {
 
     await this.emailService.send({
       to: workspaceMember.userEmail,
-      from: `${this.twentyConfigService.get(
-        'EMAIL_FROM_NAME',
-      )} <${this.twentyConfigService.get('EMAIL_FROM_ADDRESS')}>`,
+      ...(await getOrbivaEmailFrom(this.twentyConfigService, {})),
       subject,
       html,
       text,
@@ -221,9 +220,7 @@ export class CleanerWorkspaceService {
 
     await this.emailService.send({
       to: workspaceMember.userEmail,
-      from: `${this.twentyConfigService.get(
-        'EMAIL_FROM_NAME',
-      )} <${this.twentyConfigService.get('EMAIL_FROM_ADDRESS')}>`,
+      ...(await getOrbivaEmailFrom(this.twentyConfigService, {})),
       subject,
       html,
       text,

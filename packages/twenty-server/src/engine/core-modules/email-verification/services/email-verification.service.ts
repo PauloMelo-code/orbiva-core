@@ -28,6 +28,7 @@ import { buildEmailVerificationLinkSearchParams } from 'src/engine/core-modules/
 import { buildVerificationEmailSendingThrottleKey } from 'src/engine/core-modules/email-verification/utils/build-verification-email-sending-throttle-key.util';
 import { EmailService } from 'src/engine/core-modules/email/email.service';
 import { I18nService } from 'src/engine/core-modules/i18n/i18n.service';
+import { getOrbivaEmailFrom } from 'src/engine/core-modules/orbiva/branding/utils/get-orbiva-email-from.util';
 import { ThrottlerException } from 'src/engine/core-modules/throttler/throttler.exception';
 import { ThrottlerService } from 'src/engine/core-modules/throttler/throttler.service';
 import { TwentyConfigService } from 'src/engine/core-modules/twenty-config/twenty-config.service';
@@ -114,9 +115,9 @@ export class EmailVerificationService {
     const subject = i18n._(emailVerificationMsg);
 
     await this.emailService.send({
-      from: `${this.twentyConfigService.get(
-        'EMAIL_FROM_NAME',
-      )} <${this.twentyConfigService.get('EMAIL_FROM_ADDRESS')}>`,
+      ...(await getOrbivaEmailFrom(this.twentyConfigService, {
+        workspaceId: workspace?.id,
+      })),
       to: email,
       subject,
       text,

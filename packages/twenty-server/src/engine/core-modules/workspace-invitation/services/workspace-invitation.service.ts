@@ -22,6 +22,7 @@ import {
   AppTokenEntity,
   AppTokenType,
 } from 'src/engine/core-modules/app-token/app-token.entity';
+import { getOrbivaEmailFrom } from 'src/engine/core-modules/orbiva/branding/utils/get-orbiva-email-from.util';
 import { INVITATION_APP_TOKEN_TYPES } from 'src/engine/core-modules/workspace-invitation/constants/invitation-app-token-types';
 import { INVITATION_SENDING_BY_SENDER_THROTTLE } from 'src/engine/core-modules/workspace-invitation/constants/invitation-sending-by-sender-throttle.constant';
 import {
@@ -412,7 +413,10 @@ export class WorkspaceInvitationService {
         const subject = i18n._(joinTeamMsg);
 
         await this.emailService.send({
-          from: `${senderName.firstName} ${senderName.lastName} (via Twenty) <${this.twentyConfigService.get('EMAIL_FROM_ADDRESS')}>`,
+          ...(await getOrbivaEmailFrom(this.twentyConfigService, {
+            workspaceId: workspace.id,
+            personName: `${senderName.firstName} ${senderName.lastName}`,
+          })),
           to: invitation.value.email,
           subject,
           text,

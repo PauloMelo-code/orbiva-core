@@ -68,6 +68,7 @@ import { FeatureFlagService } from 'src/engine/core-modules/feature-flag/service
 import { GuardRedirectService } from 'src/engine/core-modules/guard-redirect/services/guard-redirect.service';
 import { I18nService } from 'src/engine/core-modules/i18n/i18n.service';
 import { type ImpersonationLevel } from 'src/engine/core-modules/impersonation/types/impersonation-level.type';
+import { getOrbivaEmailFrom } from 'src/engine/core-modules/orbiva/branding/utils/get-orbiva-email-from.util';
 import { TwentyConfigService } from 'src/engine/core-modules/twenty-config/twenty-config.service';
 import { UserSessionService } from 'src/engine/core-modules/user-session/services/user-session.service';
 import { UserSessionRevokedReason } from 'src/engine/core-modules/user-session/types/user-session-revoked-reason.type';
@@ -837,9 +838,7 @@ export class AuthService {
     const subject = i18n._(passwordChangedMsg);
 
     await this.emailService.send({
-      from: `${this.twentyConfigService.get(
-        'EMAIL_FROM_NAME',
-      )} <${this.twentyConfigService.get('EMAIL_FROM_ADDRESS')}>`,
+      ...(await getOrbivaEmailFrom(this.twentyConfigService, {})),
       to: user.email,
       subject,
       text,

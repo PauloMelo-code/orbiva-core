@@ -4,6 +4,7 @@ import { KeyValuePairModule } from 'src/engine/core-modules/key-value-pair/key-v
 import { OrbivaHtmlBrandService } from 'src/engine/core-modules/orbiva/branding/orbiva-html-brand.service';
 import { OrbivaProductBrandService } from 'src/engine/core-modules/orbiva/branding/orbiva-product-brand.service';
 import { OrbivaWorkspaceBrandService } from 'src/engine/core-modules/orbiva/branding/orbiva-workspace-brand.service';
+import { registerOrbivaWorkspaceBrandReader } from 'src/engine/core-modules/orbiva/branding/utils/get-orbiva-email-from.util';
 
 @Module({
   imports: [KeyValuePairModule],
@@ -18,4 +19,9 @@ import { OrbivaWorkspaceBrandService } from 'src/engine/core-modules/orbiva/bran
     OrbivaHtmlBrandService,
   ],
 })
-export class OrbivaBrandingModule {}
+export class OrbivaBrandingModule {
+  constructor(orbivaWorkspaceBrandService: OrbivaWorkspaceBrandService) {
+    // Lets the upstream mail senders read the workspace brand without a new dependency.
+    registerOrbivaWorkspaceBrandReader(orbivaWorkspaceBrandService);
+  }
+}

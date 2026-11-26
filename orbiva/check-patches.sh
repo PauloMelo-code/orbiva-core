@@ -33,6 +33,24 @@ check "server-i18n-rebrand-en"   packages/twenty-server/src/engine/core-modules/
 check "server-i18n-rebrand-locales"   packages/twenty-server/src/engine/core-modules/i18n/i18n.service.ts   "localeI18n.load(locale, rebrandMessagesFromEnv(messages));"
 check "front-i18n-rebrand"   packages/twenty-front/src/utils/i18n/dynamicActivate.ts   "rebrandMessages(messages, getOrbivaBrand().productName)"
 check "front-default-title"   packages/twenty-front/src/utils/title-utils.ts   "return getOrbivaBrand().productName;"
+# Transactional e-mails.
+check "email-logo-local"   packages/twenty-emails/src/components/Logo.tsx   'process.env.SERVER_URL ?? '"''"'}/images/icons/windows11/'
+check "email-footer"   packages/twenty-emails/src/components/BaseEmail.tsx   "<OrbivaFooter i18n={i18nInstance} />"
+if grep -qF "WhatIsTwenty" packages/twenty-emails/src/emails/send-invite-link.email.tsx; then
+  echo "MISSING PATCH: email-invite-no-pitch (send-invite-link.email.tsx uses WhatIsTwenty again)"; fail=1
+fi
+check "email-default-workspace-logo"   packages/twenty-emails/src/constants/DefaultWorkspaceLogo.ts   "/images/icons/android/android-launchericon-192-192.png"
+for f in \
+  packages/twenty-server/src/engine/core-modules/admin-panel/services/admin-panel-server-admin.service.ts \
+  packages/twenty-server/src/engine/core-modules/approved-access-domain/services/approved-access-domain.service.ts \
+  packages/twenty-server/src/engine/core-modules/auth/services/auth.service.ts \
+  packages/twenty-server/src/engine/core-modules/auth/services/reset-password.service.ts \
+  packages/twenty-server/src/engine/core-modules/email-verification/services/email-verification.service.ts \
+  packages/twenty-server/src/engine/core-modules/two-factor-authentication/services/two-factor-authentication-email.service.ts \
+  packages/twenty-server/src/engine/core-modules/workspace-invitation/services/workspace-invitation.service.ts \
+  packages/twenty-server/src/engine/workspace-manager/workspace-cleaner/services/cleaner.workspace-service.ts; do
+  check "email-from-branded" "$f" "await getOrbivaEmailFrom(this.twentyConfigService, {"
+done
 if [ "$(grep -c "ENV THREADS_WORKER_INIT_TIMEOUT=120000" packages/twenty-docker/twenty/Dockerfile)" != "2" ]; then
   echo "MISSING PATCH: build-worker-timeout (Dockerfile must set it in both build stages)"; fail=1
 fi

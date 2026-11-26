@@ -16,6 +16,7 @@ import { isDefined } from 'twenty-shared/utils';
 import { type AuthContextUser } from 'src/engine/core-modules/auth/types/auth-context.type';
 import { EmailService } from 'src/engine/core-modules/email/email.service';
 import { I18nService } from 'src/engine/core-modules/i18n/i18n.service';
+import { getOrbivaEmailFrom } from 'src/engine/core-modules/orbiva/branding/utils/get-orbiva-email-from.util';
 import { TwentyConfigService } from 'src/engine/core-modules/twenty-config/twenty-config.service';
 import { TwoFactorAuthenticationBackupCodeService } from 'src/engine/core-modules/two-factor-authentication/services/two-factor-authentication-backup-code.service';
 import { type UserWorkspaceEntity } from 'src/engine/core-modules/user-workspace/user-workspace.entity';
@@ -158,7 +159,7 @@ export class TwoFactorAuthenticationEmailService {
       const i18n = this.i18nService.getI18nInstance(locale);
 
       await this.emailService.send({
-        from: `${this.twentyConfigService.get('EMAIL_FROM_NAME')} <${this.twentyConfigService.get('EMAIL_FROM_ADDRESS')}>`,
+        ...(await getOrbivaEmailFrom(this.twentyConfigService, { workspaceId })),
         to: userWorkspace.user.email,
         subject: i18n._(subject),
         text,

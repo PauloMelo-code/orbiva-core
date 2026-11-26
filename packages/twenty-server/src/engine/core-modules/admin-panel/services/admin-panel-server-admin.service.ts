@@ -15,6 +15,7 @@ import { EventLogEmitterService } from 'src/engine/core-modules/event-logs/emit/
 import { SERVER_ADMIN_ACCESS_CHANGED_EVENT } from 'src/engine/core-modules/event-logs/emit/events/workspace-event/server-admin/server-admin-access-changed';
 import { UserInputError } from 'src/engine/core-modules/graphql/utils/graphql-errors.util';
 import { I18nService } from 'src/engine/core-modules/i18n/i18n.service';
+import { getOrbivaEmailFrom } from 'src/engine/core-modules/orbiva/branding/utils/get-orbiva-email-from.util';
 import { NodeEnvironment } from 'src/engine/core-modules/twenty-config/interfaces/node-environment.interface';
 import { TwentyConfigService } from 'src/engine/core-modules/twenty-config/twenty-config.service';
 import { TwoFactorAuthenticationService } from 'src/engine/core-modules/two-factor-authentication/two-factor-authentication.service';
@@ -168,7 +169,7 @@ export class AdminPanelServerAdminService {
       const actorName = `${actor.firstName} ${actor.lastName}`.trim();
       const targetName =
         `${targetUser.firstName} ${targetUser.lastName}`.trim();
-      const from = `${this.twentyConfigService.get('EMAIL_FROM_NAME')} <${this.twentyConfigService.get('EMAIL_FROM_ADDRESS')}>`;
+      const { from } = await getOrbivaEmailFrom(this.twentyConfigService, {});
 
       const recipientsByLocale = new Map<UserEntity['locale'], UserEntity[]>();
 
