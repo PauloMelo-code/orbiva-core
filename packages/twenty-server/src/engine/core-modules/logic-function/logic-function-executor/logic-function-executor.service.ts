@@ -51,6 +51,7 @@ import { buildLogicFunctionRunMetricEvent } from 'src/engine/core-modules/logic-
 import { buildWorkflowCodeStepFlatLogicFunction } from 'src/engine/core-modules/logic-function/logic-function-executor/utils/build-workflow-code-step-flat-logic-function.util';
 import { isLogicFunctionRetryScheduled } from 'src/engine/core-modules/logic-function/logic-function-executor/utils/is-logic-function-retry-scheduled.util';
 import { LogicFunctionPrebuiltWarmUpService } from 'src/engine/core-modules/logic-function/logic-function-prebuilt-warm-up/logic-function-prebuilt-warm-up.service';
+import { assertCodeIsNotTenantAuthored } from 'src/engine/core-modules/orbiva/utils/assert-code-is-not-tenant-authored.util';
 import { SERVER_ROUTE_PATH } from 'src/engine/core-modules/server-route-trigger/constants/server-route-path.constant';
 import {
   ThrottlerExceptionCode,
@@ -288,6 +289,15 @@ export class LogicFunctionExecutorService {
     ExecutionAdmissionOptions): Promise<void> {
     // Before the shared workspace throttle so a stopped app's flood cannot drain other apps' token bucket.
     await this.assertApplicationNotStopped(flatApplication);
+
+    // orbiva: code authored inside a client workspace never reaches the driver.
+    assertCodeIsNotTenantAuthored({
+      flatApplication,
+      workspace: await this.coreEntityCacheService.get(
+        'workspaceEntity',
+        workspaceId,
+      ),
+    });
 
     if (shouldRefuseSuspendedWorkspace) {
       await this.assertWorkspaceNotSuspendedOrThrow(workspaceId);

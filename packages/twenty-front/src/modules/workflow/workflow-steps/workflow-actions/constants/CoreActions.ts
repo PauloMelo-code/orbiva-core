@@ -1,6 +1,5 @@
 import { type WorkflowActionType } from '@/workflow/types/Workflow';
 import { type MessageDescriptor } from '@lingui/core';
-import { CODE_ACTION } from '@/workflow/workflow-steps/workflow-actions/constants/actions/CodeAction';
 import { CREATE_CALENDAR_EVENT_ACTION } from '@/workflow/workflow-steps/workflow-actions/constants/actions/CreateCalendarEventAction';
 import { DRAFT_EMAIL_ACTION } from '@/workflow/workflow-steps/workflow-actions/constants/actions/DraftEmailAction';
 import { HTTP_REQUEST_ACTION } from '@/workflow/workflow-steps/workflow-actions/constants/actions/HttpRequestAction';
@@ -22,5 +21,5 @@ export const CORE_ACTIONS: Array<{
   DRAFT_EMAIL_ACTION,
   CREATE_CALENDAR_EVENT_ACTION,
   HTTP_REQUEST_ACTION,
-  CODE_ACTION,
+  // orbiva: the Code step is not offered; tenant-authored code never runs on this server.
 ];

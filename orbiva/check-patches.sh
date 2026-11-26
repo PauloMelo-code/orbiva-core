@@ -12,4 +12,10 @@ check "workspace-limit" \
 # The constant only matters while the sign-up service still enforces the limit through it.
 # If upstream renames it or moves the check, this fails and the patch must be re-done.
 check "workspace-limit-still-wired"   packages/twenty-server/src/engine/core-modules/auth/services/sign-in-up.service.ts   "workspaceCount < MAX_WORKSPACES_WITHOUT_ENTERPRISE_KEY"
+check "tenant-code-guard"   packages/twenty-server/src/engine/core-modules/logic-function/logic-function-executor/logic-function-executor.service.ts   "assertCodeIsNotTenantAuthored({"
+check "tenant-code-guard-util"   packages/twenty-server/src/engine/core-modules/orbiva/utils/assert-code-is-not-tenant-authored.util.ts   "export const assertCodeIsNotTenantAuthored"
+# Absence check: the Code step must not come back into the workflow action picker.
+if grep -qE "^\s*CODE_ACTION," packages/twenty-front/src/modules/workflow/workflow-steps/workflow-actions/constants/CoreActions.ts; then
+  echo "MISSING PATCH: workflow-code-step-hidden (CoreActions.ts lists CODE_ACTION again)"; fail=1
+fi
 exit $fail
