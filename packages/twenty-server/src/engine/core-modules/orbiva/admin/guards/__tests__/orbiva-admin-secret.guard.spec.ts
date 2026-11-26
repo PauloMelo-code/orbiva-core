@@ -1,4 +1,8 @@
-import { type ExecutionContext, ForbiddenException } from '@nestjs/common';
+import {
+  type ExecutionContext,
+  ForbiddenException,
+  Logger,
+} from '@nestjs/common';
 
 import {
   ORBIVA_ADMIN_SECRET_HEADER,
@@ -16,6 +20,8 @@ const buildGuard = (configuredSecret: string | undefined) =>
 const buildContext = (request: {
   headers: Record<string, string | string[] | undefined>;
   query?: Record<string, string>;
+  method?: string;
+  path?: string;
 }) =>
   ({
     switchToHttp: () => ({ getRequest: () => request }),
@@ -70,5 +76,45 @@ describe('OrbivaAdminSecretGuard', () => {
     expect(() => buildGuard(SECRET).canActivate(context)).toThrow(
       ForbiddenException,
     );
+  });
+
+  it('logs a refusal with method and path only, never the presented header', () => {
+    const warn = jest
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
+    const presentedSecret = 'c'.repeat(SECRET.length);
+    const context = buildContext({
+      headers: {
+        [ORBIVA_ADMIN_SECRET_HEADER]: presentedSecret,
+        'x-forwarded-for': '203.0.113.7',
+      },
+      method: 'POST',
+      path: '/orbiva-admin/workspaces',
+    });
+
+    expect(() => buildGuard(SECRET).canActivate(context)).toThrow(
+      ForbiddenException,
+    );
+    expect(warn).toHaveBeenCalledTimes(1);
+
+    const loggedText = JSON.stringify(warn.mock.calls);
+
+    expect(loggedText).toContain('POST');
+    expect(loggedText).toContain('/orbiva-admin/workspaces');
+    expect(loggedText).not.toContain(presentedSecret);
+    expect(loggedText).not.toContain('203.0.113.7');
+
+    warn.mockRestore();
+  });
+
+  it('does not log an accepted call', () => {
+    const warn = jest
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
+
+    buildGuard(SECRET).canActivate(withHeader(SECRET));
+
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
   });
 });

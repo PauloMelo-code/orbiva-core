@@ -3,6 +3,7 @@ import {
   type ExecutionContext,
   ForbiddenException,
   Injectable,
+  Logger,
 } from '@nestjs/common';
 
 import { isNonEmptyString } from '@sniptt/guards';
@@ -18,33 +19,45 @@ const ORBIVA_ADMIN_SECRET_MIN_LENGTH = 32;
 // Fails closed: an unset or short ORBIVA_ADMIN_SECRET refuses every request.
 @Injectable()
 export class OrbivaAdminSecretGuard implements CanActivate {
+  private readonly logger = new Logger(OrbivaAdminSecretGuard.name);
+
   constructor(private readonly twentyConfigService: TwentyConfigService) {}
 
   canActivate(context: ExecutionContext): boolean {
+    const request = context.switchToHttp().getRequest<Request>();
+
+    if (!this.isSecretAccepted(request.headers[ORBIVA_ADMIN_SECRET_HEADER])) {
+      // request.path excludes the query string, which may carry a misplaced secret.
+      this.logger.warn(
+        `refused orbiva-admin call ${request.method} ${request.path}`,
+      );
+      throw new ForbiddenException();
+    }
+
+    return true;
+  }
+
+  private isSecretAccepted(
+    providedSecret: string | string[] | undefined,
+  ): boolean {
     const configuredSecret = this.twentyConfigService.get(
       'ORBIVA_ADMIN_SECRET',
     );
-    const providedSecret = context.switchToHttp().getRequest<Request>()
-      .headers[ORBIVA_ADMIN_SECRET_HEADER];
 
     if (
       !isNonEmptyString(configuredSecret) ||
       configuredSecret.length < ORBIVA_ADMIN_SECRET_MIN_LENGTH ||
       !isNonEmptyString(providedSecret)
     ) {
-      throw new ForbiddenException();
+      return false;
     }
 
     const configuredSecretBuffer = Buffer.from(configuredSecret);
     const providedSecretBuffer = Buffer.from(providedSecret);
 
-    if (
-      configuredSecretBuffer.length !== providedSecretBuffer.length ||
-      !timingSafeEqual(configuredSecretBuffer, providedSecretBuffer)
-    ) {
-      throw new ForbiddenException();
-    }
-
-    return true;
+    return (
+      configuredSecretBuffer.length === providedSecretBuffer.length &&
+      timingSafeEqual(configuredSecretBuffer, providedSecretBuffer)
+    );
   }
 }
