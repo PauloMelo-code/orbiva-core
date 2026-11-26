@@ -1,3 +1,5 @@
+import { ConflictException } from '@nestjs/common';
+
 import { isDefined } from 'twenty-shared/utils';
 import { type QueryRunner } from 'typeorm';
 
@@ -11,10 +13,12 @@ export const saveUserToleratingConcurrentCreation = async ({
   save,
   findExisting,
   queryRunner,
+  refuseServerOperator = false,
 }: {
   save: () => Promise<UserEntity>;
   findExisting: () => Promise<UserEntity | null>;
   queryRunner?: QueryRunner;
+  refuseServerOperator?: boolean;
 }): Promise<{ user: UserEntity; isCreated: boolean }> => {
   await queryRunner?.startTransaction();
 
@@ -35,6 +39,16 @@ export const saveUserToleratingConcurrentCreation = async ({
 
     if (!isDefined(user)) {
       throw error;
+    }
+
+    // The row that won the race was not screened by the caller's earlier lookup.
+    if (
+      refuseServerOperator &&
+      (user.canImpersonate || user.canAccessFullAdminPanel)
+    ) {
+      throw new ConflictException(
+        'A server operator cannot be made the owner of a client workspace',
+      );
     }
 
     return { user, isCreated: false };

@@ -57,6 +57,34 @@ describe('saveUserToleratingConcurrentCreation', () => {
     expect(queryRunner.commitTransaction).not.toHaveBeenCalled();
   });
 
+  it.each([{ canImpersonate: true }, { canAccessFullAdminPanel: true }])(
+    'refuses a re-read server operator when asked to (%o)',
+    async (privileges) => {
+      await expect(
+        saveUserToleratingConcurrentCreation({
+          save: async () => {
+            throw uniqueViolation();
+          },
+          findExisting: async () => ({ ...USER, ...privileges }) as UserEntity,
+          refuseServerOperator: true,
+        }),
+      ).rejects.toMatchObject({ status: 409 });
+    },
+  );
+
+  it('accepts a re-read server operator when not asked to refuse it', async () => {
+    const operator = { ...USER, canImpersonate: true } as UserEntity;
+
+    await expect(
+      saveUserToleratingConcurrentCreation({
+        save: async () => {
+          throw uniqueViolation();
+        },
+        findExisting: async () => operator,
+      }),
+    ).resolves.toEqual({ user: operator, isCreated: false });
+  });
+
   it('propagates any other error', async () => {
     const error = new QueryFailedError('INSERT', [], Object.assign(new Error('nope'), { code: '23502' }));
     const findExisting = jest.fn();

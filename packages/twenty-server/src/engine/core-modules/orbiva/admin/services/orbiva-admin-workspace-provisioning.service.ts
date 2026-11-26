@@ -250,6 +250,7 @@ export class OrbivaAdminWorkspaceProvisioningService {
                 where: { email: ownerEmail },
               }),
             queryRunner,
+            refuseServerOperator: true,
           });
 
       const workspace = await queryRunner.manager.save(
