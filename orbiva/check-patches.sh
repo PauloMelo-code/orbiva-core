@@ -58,7 +58,6 @@ check "open-api-title"   packages/twenty-server/src/engine/core-modules/open-api
 check "nav-source-code"   packages/twenty-front/src/modules/settings/hooks/useSettingsNavigationItems.tsx   'getOrbivaSourceCodeNavigationItem(t`Source code`),'
 check "nav-community-hidden"   packages/twenty-front/src/modules/settings/hooks/useSettingsNavigationItems.tsx   "isHidden: true,"
 check "nav-docs-hidden"   packages/twenty-front/src/modules/settings/hooks/useSettingsNavigationItems.tsx   "isHidden: getDocumentationUrl({}) === '',"
-check "privacy-sharing-hidden"   packages/twenty-front/src/modules/settings/privacy/components/SettingsPrivacy.tsx   "isMultiWorkspaceEnabled && getOrbivaBrandOrNull() === null && ("
 check "front-default-workspace-logo"   packages/twenty-front/src/modules/ui/navigation/navigation-drawer/constants/DefaultWorkspaceLogo.ts   "'/images/icons/android/android-launchericon-192-192.png'"
 check "login-footer-links"   packages/twenty-front/src/modules/auth/sign-in-up/components/FooterNote.tsx   "<OrbivaFooterNote onBypass="
 check "docs-url-branded"   packages/twenty-front/src/modules/support/utils/getDocumentationUrl.ts   "return getOrbivaLinkUrl('docs', null) ?? '';"
