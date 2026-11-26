@@ -16,6 +16,10 @@ check "tenant-code-guard"   packages/twenty-server/src/engine/core-modules/logic
 check "tenant-code-guard-util"   packages/twenty-server/src/engine/core-modules/orbiva/utils/assert-code-is-not-tenant-authored.util.ts   "export const assertCodeIsNotTenantAuthored"
 check "admin-module-registered"   packages/twenty-server/src/engine/core-modules/core-engine.module.ts   "OrbivaAdminModule,"
 check "admin-secret-config"   packages/twenty-server/src/engine/core-modules/twenty-config/config-variables.ts   "ORBIVA_ADMIN_SECRET: string;"
+check "demo-data-prefill-config"   packages/twenty-server/src/engine/core-modules/twenty-config/config-variables.ts   "IS_WORKSPACE_DEMO_DATA_PREFILL_ENABLED = true;"
+check "demo-data-prefill-optional"   packages/twenty-server/src/engine/core-modules/workspace/services/workspace.service.ts   "this.twentyConfigService.get('IS_WORKSPACE_DEMO_DATA_PREFILL_ENABLED')"
+# The flag only matters while activation still prefills through this method.
+check "demo-data-prefill-still-wired"   packages/twenty-server/src/engine/core-modules/workspace/services/workspace.service.ts   "await this.prefillCreatedWorkspaceRecords({"
 if [ "$(grep -c "ENV THREADS_WORKER_INIT_TIMEOUT=120000" packages/twenty-docker/twenty/Dockerfile)" != "2" ]; then
   echo "MISSING PATCH: build-worker-timeout (Dockerfile must set it in both build stages)"; fail=1
 fi

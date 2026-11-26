@@ -1904,6 +1904,15 @@ export class ConfigVariables {
   ORBIVA_ADMIN_SECRET: string;
 
   @ConfigVariablesMetadata({
+    group: ConfigVariablesGroup.SERVER_CONFIG,
+    description:
+      'Orbiva: create demo companies, people, opportunities, workflows and dashboards in each new workspace',
+    type: ConfigVariableType.BOOLEAN,
+  })
+  @IsOptional()
+  IS_WORKSPACE_DEMO_DATA_PREFILL_ENABLED = true;
+
+  @ConfigVariablesMetadata({
     group: ConfigVariablesGroup.ADVANCED_SETTINGS,
     description:
       'Days the current JWT signing key stays valid before the rotation cron issues a new one. Leave unset to disable auto-rotation.',

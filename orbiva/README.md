@@ -17,6 +17,7 @@ Licensed under the same terms as upstream (AGPLv3, see `LICENSE`).
 | 3 | The workflow "Code" step is no longer offered in the action picker | `packages/twenty-front/src/modules/workflow/workflow-steps/workflow-actions/constants/CoreActions.ts` |
 | 4 | Build only: `THREADS_WORKER_INIT_TIMEOUT=120000` in the two build stages, so the lingui step does not time out on small machines. Not present in the final image | `packages/twenty-docker/twenty/Dockerfile` |
 | 5 | Agency admin API (`orbiva-admin/*`, shared-secret guard) registered in the core engine, and its `ORBIVA_ADMIN_SECRET` variable. The module itself lives in `packages/twenty-server/src/engine/core-modules/orbiva/admin/` | `packages/twenty-server/src/engine/core-modules/core-engine.module.ts` (one import + one entry), `packages/twenty-server/src/engine/core-modules/twenty-config/config-variables.ts` |
+| 6 | New workspaces get demo data only while `IS_WORKSPACE_DEMO_DATA_PREFILL_ENABLED` is true (default `true`, as upstream; Orbiva sets `false`) | `packages/twenty-server/src/engine/core-modules/workspace/services/workspace.service.ts` (one call wrapped in a condition), `packages/twenty-server/src/engine/core-modules/twenty-config/config-variables.ts` |
 
 Every change must also be listed in `orbiva/check-patches.sh`, which fails when one is missing
 (for example after an upstream merge):
