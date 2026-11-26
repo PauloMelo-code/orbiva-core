@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
+import { CoreEntityCacheModule } from 'src/engine/core-entity-cache/core-entity-cache.module';
 import { ApiKeyModule } from 'src/engine/core-modules/api-key/api-key.module';
 import { ApplicationModule } from 'src/engine/core-modules/application/application.module';
 import { SubdomainManagerModule } from 'src/engine/core-modules/domain/subdomain-manager/subdomain-manager.module';
@@ -11,6 +12,8 @@ import { OrbivaAdminSecretGuard } from 'src/engine/core-modules/orbiva/admin/gua
 import { OrbivaAdminWorkspaceAccessService } from 'src/engine/core-modules/orbiva/admin/services/orbiva-admin-workspace-access.service';
 import { OrbivaAdminWorkspaceProvisioningService } from 'src/engine/core-modules/orbiva/admin/services/orbiva-admin-workspace-provisioning.service';
 import { OrbivaAdminWorkspaceQueryService } from 'src/engine/core-modules/orbiva/admin/services/orbiva-admin-workspace-query.service';
+import { OrbivaAdminWorkspaceSettingsService } from 'src/engine/core-modules/orbiva/admin/services/orbiva-admin-workspace-settings.service';
+import { PublicDomainEntity } from 'src/engine/core-modules/public-domain/public-domain.entity';
 import { UserWorkspaceEntity } from 'src/engine/core-modules/user-workspace/user-workspace.entity';
 import { UserWorkspaceModule } from 'src/engine/core-modules/user-workspace/user-workspace.module';
 import { UserEntity } from 'src/engine/core-modules/user/user.entity';
@@ -24,9 +27,11 @@ import { WorkspaceModule } from 'src/engine/core-modules/workspace/workspace.mod
       WorkspaceEntity,
       UserWorkspaceEntity,
       UserEntity,
+      PublicDomainEntity,
     ]),
     ApiKeyModule,
     ApplicationModule,
+    CoreEntityCacheModule,
     OnboardingModule,
     SubdomainManagerModule,
     UserWorkspaceModule,
@@ -39,6 +44,7 @@ import { WorkspaceModule } from 'src/engine/core-modules/workspace/workspace.mod
     OrbivaAdminWorkspaceQueryService,
     OrbivaAdminWorkspaceProvisioningService,
     OrbivaAdminWorkspaceAccessService,
+    OrbivaAdminWorkspaceSettingsService,
   ],
 })
 export class OrbivaAdminModule {}

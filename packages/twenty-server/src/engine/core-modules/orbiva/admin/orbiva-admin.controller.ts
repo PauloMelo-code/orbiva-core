@@ -6,7 +6,9 @@ import {
   HttpStatus,
   Param,
   ParseUUIDPipe,
+  Patch,
   Post,
+  Put,
   UseFilters,
   UseGuards,
   UsePipes,
@@ -17,6 +19,8 @@ import { RestApiExceptionFilter } from 'src/engine/api/rest/rest-api-exception.f
 import { CreateOrbivaApiKeyInput } from 'src/engine/core-modules/orbiva/admin/dtos/create-orbiva-api-key.input';
 import { CreateOrbivaWorkspaceInput } from 'src/engine/core-modules/orbiva/admin/dtos/create-orbiva-workspace.input';
 import { type OrbivaAdminWorkspaceDto } from 'src/engine/core-modules/orbiva/admin/dtos/orbiva-admin-workspace.dto';
+import { SetOrbivaCustomDomainInput } from 'src/engine/core-modules/orbiva/admin/dtos/set-orbiva-custom-domain.input';
+import { UpdateOrbivaWorkspaceInput } from 'src/engine/core-modules/orbiva/admin/dtos/update-orbiva-workspace.input';
 import { type OrbivaWorkspaceCreatedDto } from 'src/engine/core-modules/orbiva/admin/dtos/orbiva-workspace-created.dto';
 import { OrbivaAdminSecretGuard } from 'src/engine/core-modules/orbiva/admin/guards/orbiva-admin-secret.guard';
 import {
@@ -26,6 +30,7 @@ import {
 } from 'src/engine/core-modules/orbiva/admin/services/orbiva-admin-workspace-access.service';
 import { OrbivaAdminWorkspaceProvisioningService } from 'src/engine/core-modules/orbiva/admin/services/orbiva-admin-workspace-provisioning.service';
 import { OrbivaAdminWorkspaceQueryService } from 'src/engine/core-modules/orbiva/admin/services/orbiva-admin-workspace-query.service';
+import { OrbivaAdminWorkspaceSettingsService } from 'src/engine/core-modules/orbiva/admin/services/orbiva-admin-workspace-settings.service';
 import { NoPermissionGuard } from 'src/engine/guards/no-permission.guard';
 import { PublicEndpointGuard } from 'src/engine/guards/public-endpoint.guard';
 
@@ -39,6 +44,7 @@ export class OrbivaAdminController {
     private readonly orbivaAdminWorkspaceQueryService: OrbivaAdminWorkspaceQueryService,
     private readonly orbivaAdminWorkspaceProvisioningService: OrbivaAdminWorkspaceProvisioningService,
     private readonly orbivaAdminWorkspaceAccessService: OrbivaAdminWorkspaceAccessService,
+    private readonly orbivaAdminWorkspaceSettingsService: OrbivaAdminWorkspaceSettingsService,
   ) {}
 
   @Get('health')
@@ -83,5 +89,27 @@ export class OrbivaAdminController {
     @Param('workspaceId', ParseUUIDPipe) workspaceId: string,
   ): Promise<OrbivaWorkspaceActivationDto> {
     return this.orbivaAdminWorkspaceAccessService.reactivate(workspaceId);
+  }
+
+  @Put('workspaces/:workspaceId/custom-domain')
+  async setCustomDomain(
+    @Param('workspaceId', ParseUUIDPipe) workspaceId: string,
+    @Body() input: SetOrbivaCustomDomainInput,
+  ): Promise<OrbivaAdminWorkspaceDto> {
+    return this.orbivaAdminWorkspaceSettingsService.setCustomDomain(
+      workspaceId,
+      input.customDomain,
+    );
+  }
+
+  @Patch('workspaces/:workspaceId')
+  async updateWorkspace(
+    @Param('workspaceId', ParseUUIDPipe) workspaceId: string,
+    @Body() input: UpdateOrbivaWorkspaceInput,
+  ): Promise<OrbivaAdminWorkspaceDto> {
+    return this.orbivaAdminWorkspaceSettingsService.updateDisplayName(
+      workspaceId,
+      input.displayName,
+    );
   }
 }
