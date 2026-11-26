@@ -23,6 +23,8 @@ check "demo-data-prefill-still-wired"   packages/twenty-server/src/engine/core-m
 check "support-user-config"   packages/twenty-server/src/engine/core-modules/twenty-config/config-variables.ts   "ORBIVA_SUPPORT_USER_EMAIL: string;"
 check "product-brand-config"   packages/twenty-server/src/engine/core-modules/twenty-config/config-variables.ts   "ORBIVA_PRODUCT_NAME = '"
 check "product-brand-urls-config"   packages/twenty-server/src/engine/core-modules/twenty-config/config-variables.ts   "ORBIVA_SUPPORT_URL: string;"
+check "html-brand-applied"   packages/twenty-server/src/engine/core-modules/frontend/frontend.service.ts   "await this.orbivaHtmlBrandService.apply("
+check "html-brand-module"   packages/twenty-server/src/engine/core-modules/frontend/frontend.module.ts   "OrbivaBrandingModule,"
 if [ "$(grep -c "ENV THREADS_WORKER_INIT_TIMEOUT=120000" packages/twenty-docker/twenty/Dockerfile)" != "2" ]; then
   echo "MISSING PATCH: build-worker-timeout (Dockerfile must set it in both build stages)"; fail=1
 fi

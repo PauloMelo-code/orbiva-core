@@ -13,10 +13,16 @@ import { ClientConfigModule } from 'src/engine/core-modules/client-config/client
 import { WorkspaceDomainsModule } from 'src/engine/core-modules/domain/workspace-domains/workspace-domains.module';
 import { DOCUMENT_CONTENT_SECURITY_POLICY_DIRECTIVES } from 'src/engine/core-modules/frontend/constants/document-content-security-policy-directives.constant';
 import { FrontendService } from 'src/engine/core-modules/frontend/frontend.service';
+import { OrbivaBrandingModule } from 'src/engine/core-modules/orbiva/branding/orbiva-branding.module';
 import { WorkspaceCacheModule } from 'src/engine/workspace-cache/workspace-cache.module';
 
 @Module({
-  imports: [ClientConfigModule, WorkspaceDomainsModule, WorkspaceCacheModule],
+  imports: [
+    ClientConfigModule,
+    WorkspaceDomainsModule,
+    WorkspaceCacheModule,
+    OrbivaBrandingModule,
+  ],
   providers: [
     FrontendService,
     { provide: 'FRONTEND_PATH', useValue: join(__dirname, '../../../front') },

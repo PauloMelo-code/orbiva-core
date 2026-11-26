@@ -1,0 +1,86 @@
+import { escapeHtml } from 'src/engine/core-modules/emailing-domain/utils/escape-html.util';
+import { serializeJsonForHtmlScript } from 'src/engine/core-modules/frontend/utils/serialize-json-for-html-script.util';
+import { type OrbivaProductBrand } from 'src/engine/core-modules/orbiva/branding/orbiva-product-brand.service';
+import { type OrbivaWorkspaceBrand } from 'src/engine/core-modules/orbiva/branding/orbiva-workspace-brand.service';
+import { buildAccentCss } from 'src/engine/core-modules/orbiva/branding/utils/build-accent-css.util';
+import { isHexColor } from 'src/engine/core-modules/orbiva/branding/utils/is-hex-color.util';
+
+export const ORBIVA_BRAND_ELEMENT_ID = 'orbiva-brand';
+export const ORBIVA_WORKSPACE_ACCENT_ELEMENT_ID = 'orbiva-workspace-accent';
+
+const TITLE_META_KEYS = new Set(['og:title', 'twitter:title']);
+const DESCRIPTION_META_KEYS = new Set([
+  'description',
+  'og:description',
+  'twitter:description',
+]);
+const IMAGE_META_KEYS = new Set(['og:image', 'twitter:image']);
+
+const brandMetaTag = (
+  tag: string,
+  { productName, description }: OrbivaProductBrand,
+): string => {
+  const key = tag.match(/\b(?:name|property)="([^"]+)"/)?.[1];
+
+  if (key === undefined) {
+    return tag;
+  }
+
+  if (IMAGE_META_KEYS.has(key) && tag.includes('githubusercontent.com/twentyhq')) {
+    return '';
+  }
+
+  const content = TITLE_META_KEYS.has(key)
+    ? productName
+    : DESCRIPTION_META_KEYS.has(key)
+      ? description
+      : undefined;
+
+  if (content === undefined) {
+    return tag;
+  }
+
+  return tag.replace(/\bcontent="[^"]*"/, () => `content="${escapeHtml(content)}"`);
+};
+
+export const applyOrbivaBrandToHtml = (
+  html: string,
+  input: {
+    product: OrbivaProductBrand;
+    workspace: {
+      displayName: string | null;
+      brand: OrbivaWorkspaceBrand;
+    } | null;
+  },
+): string => {
+  const { product, workspace } = input;
+  const accentColor = workspace?.brand.accentColor;
+
+  // A bad stored colour must never break the page: skip the style instead of throwing.
+  const accentStyle = isHexColor(accentColor)
+    ? `<style id="${ORBIVA_WORKSPACE_ACCENT_ELEMENT_ID}">${buildAccentCss(accentColor)}</style>`
+    : '';
+
+  const brandJson = serializeJsonForHtmlScript({
+    productName: product.productName,
+    description: product.description,
+    sourceCodeUrl: product.sourceCodeUrl,
+    docsUrl: product.docsUrl,
+    termsUrl: product.termsUrl,
+    privacyUrl: product.privacyUrl,
+    supportUrl: product.supportUrl,
+  });
+
+  // Replacer functions everywhere: a `$` in a value must not be read as a replacement pattern.
+  return html
+    .replace(
+      /<title>[\s\S]*?<\/title>/,
+      () => `<title>${escapeHtml(product.productName)}</title>`,
+    )
+    .replace(/<meta\b[^>]*>/g, (tag) => brandMetaTag(tag, product))
+    .replace(
+      '</head>',
+      () =>
+        `${accentStyle}<script id="${ORBIVA_BRAND_ELEMENT_ID}" type="application/json">${brandJson}</script></head>`,
+    );
+};

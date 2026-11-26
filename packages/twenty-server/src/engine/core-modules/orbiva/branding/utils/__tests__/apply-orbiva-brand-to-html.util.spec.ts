@@ -1,0 +1,183 @@
+import { type OrbivaProductBrand } from 'src/engine/core-modules/orbiva/branding/orbiva-product-brand.service';
+import { type OrbivaWorkspaceBrand } from 'src/engine/core-modules/orbiva/branding/orbiva-workspace-brand.service';
+import { applyOrbivaBrandToHtml } from 'src/engine/core-modules/orbiva/branding/utils/apply-orbiva-brand-to-html.util';
+
+// Shape of packages/twenty-front/index.html at v2.63.0.
+const TEMPLATE = `<!doctype html>
+<html lang="en" translate="no" class="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="theme-color" content="#000000" />
+    <meta name="description" content="A modern open-source CRM" />
+    <meta
+      property="og:image"
+      content="https://raw.githubusercontent.com/twentyhq/twenty/main/docs/static/img/social-card.png"
+    />
+    <meta property="og:description" content="A modern open-source CRM" />
+    <meta property="og:title" content="Twenty" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta
+      name="twitter:image"
+      content="https://raw.githubusercontent.com/twentyhq/twenty/main/docs/static/img/social-card.png"
+    />
+    <meta name="twitter:description" content="A modern open-source CRM" />
+    <meta name="twitter:title" content="Twenty" />
+    <title>Twenty</title>
+    <!-- BEGIN: Twenty Config -->
+    <script id="twenty-env-config">
+      window._env_ = {};
+    </script>
+    <!-- END: Twenty Config -->
+  </head>
+  <body><div id="root"></div></body>
+</html>`;
+
+const PRODUCT: OrbivaProductBrand = {
+  productName: 'Ótica CRM',
+  description: 'Sales & service',
+  sourceCodeUrl: 'https://github.com/agency/orbiva-core',
+  docsUrl: null,
+  termsUrl: null,
+  privacyUrl: null,
+  supportUrl: null,
+};
+
+const EMPTY_BRAND: OrbivaWorkspaceBrand = {
+  accentColor: null,
+  emailSenderName: null,
+  emailReplyTo: null,
+};
+
+const getBrandJson = (html: string) =>
+  JSON.parse(
+    html.match(
+      /<script id="orbiva-brand" type="application\/json">(.*?)<\/script>/s,
+    )?.[1] ?? 'null',
+  );
+
+const getMetaContent = (html: string, key: string) =>
+  html.match(
+    new RegExp(`<meta[^>]*(?:name|property)="${key}"[^>]*content="([^"]*)"`),
+  )?.[1];
+
+describe('applyOrbivaBrandToHtml', () => {
+  it('replaces the title and social titles with the product name', () => {
+    const html = applyOrbivaBrandToHtml(TEMPLATE, {
+      product: PRODUCT,
+      workspace: null,
+    });
+
+    expect(html).toContain('<title>Ótica CRM</title>');
+    expect(getMetaContent(html, 'og:title')).toBe('Ótica CRM');
+    expect(getMetaContent(html, 'twitter:title')).toBe('Ótica CRM');
+    expect(getMetaContent(html, 'description')).toBe('Sales &amp; service');
+    expect(getMetaContent(html, 'og:description')).toBe('Sales &amp; service');
+    expect(getMetaContent(html, 'twitter:description')).toBe(
+      'Sales &amp; service',
+    );
+    expect(html).not.toMatch(/content="Twenty"|<title>Twenty/);
+  });
+
+  it('escapes a product name containing </title><script> so no tag is opened', () => {
+    const html = applyOrbivaBrandToHtml(TEMPLATE, {
+      product: {
+        ...PRODUCT,
+        productName: '</title><script>alert(1)</script>"&\'',
+        description: '"><script>alert(2)</script>',
+      },
+      workspace: null,
+    });
+
+    expect(html).toContain(
+      '<title>&lt;/title&gt;&lt;script&gt;alert(1)&lt;/script&gt;&quot;&amp;&#39;</title>',
+    );
+    expect(html).not.toContain('<script>alert');
+    expect(getMetaContent(html, 'og:description')).toBe(
+      '&quot;&gt;&lt;script&gt;alert(2)&lt;/script&gt;',
+    );
+  });
+
+  it('serialises the brand json so that </script> inside a value cannot close the block', () => {
+    const productName = '</script><script>alert(1)</script><!--   ';
+    const html = applyOrbivaBrandToHtml(TEMPLATE, {
+      product: { ...PRODUCT, productName },
+      workspace: null,
+    });
+    const block = html.match(
+      /<script id="orbiva-brand" type="application\/json">(.*?)<\/script>/s,
+    )?.[1];
+
+    expect(block).not.toMatch(new RegExp('[<>\\u2028\\u2029]'));
+    expect(getBrandJson(html)).toEqual({
+      productName,
+      description: PRODUCT.description,
+      sourceCodeUrl: PRODUCT.sourceCodeUrl,
+      docsUrl: null,
+      termsUrl: null,
+      privacyUrl: null,
+      supportUrl: null,
+    });
+  });
+
+  it('removes social images hosted by twentyhq', () => {
+    const html = applyOrbivaBrandToHtml(TEMPLATE, {
+      product: PRODUCT,
+      workspace: null,
+    });
+
+    expect(html).not.toContain('githubusercontent.com/twentyhq');
+    expect(html).not.toMatch(/og:image|twitter:image/);
+    expect(html).toContain('<meta name="twitter:card"');
+  });
+
+  it('injects the accent style only when the workspace has a valid accent colour', () => {
+    const withColour = applyOrbivaBrandToHtml(TEMPLATE, {
+      product: PRODUCT,
+      workspace: {
+        displayName: 'Ótica X',
+        brand: { ...EMPTY_BRAND, accentColor: '#AA00FF' },
+      },
+    });
+    const withoutColour = applyOrbivaBrandToHtml(TEMPLATE, {
+      product: PRODUCT,
+      workspace: { displayName: 'Ótica X', brand: EMPTY_BRAND },
+    });
+    const withInvalidColour = applyOrbivaBrandToHtml(TEMPLATE, {
+      product: PRODUCT,
+      workspace: {
+        displayName: 'Ótica X',
+        brand: {
+          ...EMPTY_BRAND,
+          accentColor: 'red}</style><script>alert(1)</script>',
+        },
+      },
+    });
+
+    expect(withColour).toMatch(
+      /<style id="orbiva-workspace-accent">\.light\{[^<]*--t-color-blue:#aa00ff;[^<]*\}<\/style>[\s\S]*<\/head>/,
+    );
+    expect(withoutColour).not.toContain('orbiva-workspace-accent');
+    expect(withInvalidColour).not.toContain('orbiva-workspace-accent');
+    expect(withInvalidColour).not.toContain('alert(1)');
+  });
+
+  it('injects no accent style when workspace is null', () => {
+    const html = applyOrbivaBrandToHtml(TEMPLATE, {
+      product: PRODUCT,
+      workspace: null,
+    });
+
+    expect(html).not.toContain('<style');
+    expect(getBrandJson(html).productName).toBe('Ótica CRM');
+  });
+
+  it('keeps the BEGIN/END Twenty Config marker untouched', () => {
+    const html = applyOrbivaBrandToHtml(TEMPLATE, {
+      product: PRODUCT,
+      workspace: null,
+    });
+    const marker = /<!-- BEGIN: Twenty Config -->[\s\S]*?<!-- END: Twenty Config -->/;
+
+    expect(html.match(marker)?.[0]).toBe(TEMPLATE.match(marker)?.[0]);
+  });
+});

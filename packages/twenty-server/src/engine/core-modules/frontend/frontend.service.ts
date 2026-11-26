@@ -19,6 +19,7 @@ import { fitIframeMediaPermissionsToPolicySizeLimit } from 'src/engine/core-modu
 import { getActiveApplicationIframeMediaPermissions } from 'src/engine/core-modules/frontend/utils/get-active-application-iframe-media-permissions.util';
 import { isFrontendDocumentRequest } from 'src/engine/core-modules/frontend/utils/is-frontend-document-request.util';
 import { renderFrontendHtml } from 'src/engine/core-modules/frontend/utils/render-frontend-html.util';
+import { OrbivaHtmlBrandService } from 'src/engine/core-modules/orbiva/branding/orbiva-html-brand.service';
 import { TwentyConfigService } from 'src/engine/core-modules/twenty-config/twenty-config.service';
 import { type WorkspaceEntity } from 'src/engine/core-modules/workspace/workspace.entity';
 import { WorkspaceNotFoundDefaultError } from 'src/engine/core-modules/workspace/workspace.exception';
@@ -38,6 +39,7 @@ export class FrontendService {
     private readonly clientConfigService: ClientConfigService,
     private readonly workspaceDomainsService: WorkspaceDomainsService,
     private readonly workspaceCacheService: WorkspaceCacheService,
+    private readonly orbivaHtmlBrandService: OrbivaHtmlBrandService,
     @Inject('FRONTEND_PATH') readonly frontPath: string,
     twentyConfigService: TwentyConfigService,
   ) {
@@ -215,11 +217,14 @@ export class FrontendService {
       }
 
       response.type('html').end(
-        renderFrontendHtml({
-          template,
-          clientConfig,
-          iframeMediaPermissions,
-        }),
+        await this.orbivaHtmlBrandService.apply(
+          renderFrontendHtml({
+            template,
+            clientConfig,
+            iframeMediaPermissions,
+          }),
+          workspace,
+        ),
       );
     } catch (error) {
       this.logger.error('Unable to serve frontend document', error);
