@@ -13,7 +13,7 @@ import { randomBytes } from 'crypto';
 import { AppPath } from 'twenty-shared/types';
 import { getAppPath, isDefined } from 'twenty-shared/utils';
 import { WorkspaceActivationStatus } from 'twenty-shared/workspace';
-import { type DataSource, type QueryRunner, Repository } from 'typeorm';
+import { type DataSource, In, Not, type QueryRunner, Repository } from 'typeorm';
 import { v4 } from 'uuid';
 
 import { ApplicationService } from 'src/engine/core-modules/application/application.service';
@@ -23,6 +23,7 @@ import { WorkspaceDomainsService } from 'src/engine/core-modules/domain/workspac
 import { OnboardingService } from 'src/engine/core-modules/onboarding/onboarding.service';
 import { type CreateOrbivaWorkspaceInput } from 'src/engine/core-modules/orbiva/admin/dtos/create-orbiva-workspace.input';
 import { type OrbivaWorkspaceCreatedDto } from 'src/engine/core-modules/orbiva/admin/dtos/orbiva-workspace-created.dto';
+import { UserWorkspaceEntity } from 'src/engine/core-modules/user-workspace/user-workspace.entity';
 import { UserWorkspaceService } from 'src/engine/core-modules/user-workspace/user-workspace.service';
 import { UserEntity } from 'src/engine/core-modules/user/user.entity';
 import { fromUserEntityToFlat } from 'src/engine/core-modules/user/utils/from-user-entity-to-flat.util';
@@ -54,6 +55,8 @@ export class OrbivaAdminWorkspaceProvisioningService {
     private readonly workspaceRepository: Repository<WorkspaceEntity>,
     @InjectRepository(UserEntity)
     private readonly userRepository: Repository<UserEntity>,
+    @InjectRepository(UserWorkspaceEntity)
+    private readonly userWorkspaceRepository: Repository<UserWorkspaceEntity>,
     @InjectDataSource()
     private readonly dataSource: DataSource,
     private readonly applicationService: ApplicationService,
@@ -79,7 +82,16 @@ export class OrbivaAdminWorkspaceProvisioningService {
       where: { email: ownerEmail },
     });
 
-    const { owner, workspace } = await this.resumeOrCreateWorkspace({
+    if (
+      isDefined(existingOwner) &&
+      (existingOwner.canImpersonate || existingOwner.canAccessFullAdminPanel)
+    ) {
+      throw new ConflictException(
+        'A server operator cannot be made the owner of a client workspace',
+      );
+    }
+
+    const { owner, workspace, isResumed } = await this.resumeOrCreateWorkspace({
       input,
       ownerEmail,
       displayName,
@@ -103,10 +115,14 @@ export class OrbivaAdminWorkspaceProvisioningService {
       }
     }
 
-    const passwordSetupUrl = await this.buildPasswordSetupUrl(
-      owner,
-      workspace,
-    );
+    // Existing users use the normal "forgot password" flow; a link here could hand over their account.
+    const canIssuePasswordLink = isDefined(existingOwner)
+      ? isResumed && (await this.isOnlyOwnerOfThisPendingWorkspace(owner))
+      : true;
+
+    const passwordSetupUrl = canIssuePasswordLink
+      ? await this.buildPasswordSetupUrl(owner, workspace)
+      : null;
 
     this.logger.log(`create-workspace ${workspace.id}`);
 
@@ -130,31 +146,33 @@ export class OrbivaAdminWorkspaceProvisioningService {
     ownerEmail: string;
     displayName: string;
     existingOwner: UserEntity | null;
-  }): Promise<{ owner: UserEntity; workspace: WorkspaceEntity }> {
+  }): Promise<{
+    owner: UserEntity;
+    workspace: WorkspaceEntity;
+    isResumed: boolean;
+  }> {
     const workspaceWithSubdomain = await this.workspaceRepository.findOne({
       where: { subdomain: input.subdomain },
       withDeleted: true,
     });
 
     if (isDefined(workspaceWithSubdomain)) {
-      // A retry by the same owner resumes (or returns) its workspace instead of failing.
-      const isRetryBySameOwner =
-        isDefined(existingOwner) &&
-        !isDefined(workspaceWithSubdomain.deletedAt) &&
-        isDefined(
-          await this.userWorkspaceService.checkUserWorkspaceExists(
-            existingOwner.id,
-            workspaceWithSubdomain.id,
-          ),
-        );
-
-      if (!isRetryBySameOwner) {
+      if (
+        !isDefined(existingOwner) ||
+        !(await this.isRetryBySameOwner(existingOwner, workspaceWithSubdomain))
+      ) {
         throw new ConflictException(
           'Subdomain already taken (SUBDOMAIN_ALREADY_TAKEN)',
         );
       }
 
-      return { owner: existingOwner, workspace: workspaceWithSubdomain };
+      return {
+        owner: existingOwner,
+        workspace: workspaceWithSubdomain,
+        isResumed: ACTIVATION_PENDING_STATUSES.includes(
+          workspaceWithSubdomain.activationStatus,
+        ),
+      };
     }
 
     await this.validateSubdomainOrThrow(input.subdomain);
@@ -221,8 +239,49 @@ export class OrbivaAdminWorkspaceProvisioningService {
         queryRunner,
       );
 
-      return { owner, workspace };
+      return { owner, workspace, isResumed: false };
     });
+  }
+
+  // A creation still pending is resumed by any of its members; a finished one is
+  // only returned to an owner who is still its sole member.
+  private async isRetryBySameOwner(
+    owner: UserEntity,
+    workspace: WorkspaceEntity,
+  ): Promise<boolean> {
+    if (
+      isDefined(workspace.deletedAt) ||
+      !isDefined(
+        await this.userWorkspaceService.checkUserWorkspaceExists(
+          owner.id,
+          workspace.id,
+        ),
+      )
+    ) {
+      return false;
+    }
+
+    if (ACTIVATION_PENDING_STATUSES.includes(workspace.activationStatus)) {
+      return true;
+    }
+
+    const otherMemberCount = await this.userWorkspaceRepository.count({
+      where: { workspaceId: workspace.id, userId: Not(In([owner.id])) },
+    });
+
+    return otherMemberCount === 0;
+  }
+
+  // The user left behind by a failed first attempt: no password and no other workspace.
+  private async isOnlyOwnerOfThisPendingWorkspace(
+    owner: UserEntity,
+  ): Promise<boolean> {
+    return (
+      !isDefined(owner.passwordHash) &&
+      !owner.canImpersonate &&
+      !owner.canAccessFullAdminPanel &&
+      (await this.userWorkspaceService.countUserWorkspaces(owner.id)) === 1
+    );
   }
 
   private async validateSubdomainOrThrow(subdomain: string): Promise<void> {
@@ -252,11 +311,7 @@ export class OrbivaAdminWorkspaceProvisioningService {
   private async buildPasswordSetupUrl(
     owner: UserEntity,
     workspace: WorkspaceEntity,
-  ): Promise<string | null> {
-    if (isDefined(owner.passwordHash)) {
-      return null;
-    }
-
+  ): Promise<string> {
     // Same token format as ResetPasswordService.generatePasswordResetToken, longer expiry.
     const passwordResetToken = randomBytes(32).toString('hex');
 

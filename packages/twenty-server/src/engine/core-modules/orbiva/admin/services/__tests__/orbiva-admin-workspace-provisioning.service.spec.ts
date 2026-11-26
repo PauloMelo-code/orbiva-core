@@ -13,6 +13,7 @@ import {
   OrbivaAdminWorkspaceProvisioningService,
   PASSWORD_SETUP_LINK_TTL_MS,
 } from 'src/engine/core-modules/orbiva/admin/services/orbiva-admin-workspace-provisioning.service';
+import { UserWorkspaceEntity } from 'src/engine/core-modules/user-workspace/user-workspace.entity';
 import { UserWorkspaceService } from 'src/engine/core-modules/user-workspace/user-workspace.service';
 import { UserEntity } from 'src/engine/core-modules/user/user.entity';
 import { WorkspaceService } from 'src/engine/core-modules/workspace/services/workspace.service';
@@ -34,8 +35,8 @@ const buildUser = (overrides: Partial<UserEntity> = {}) =>
     lastName: 'Lima',
     isEmailVerified: true,
     disabled: false,
-    canImpersonate: true,
-    canAccessFullAdminPanel: true,
+    canImpersonate: false,
+    canAccessFullAdminPanel: false,
     passwordHash: null,
     locale: 'en',
     createdAt: new Date('2026-01-01T00:00:00.000Z'),
@@ -83,7 +84,9 @@ describe('OrbivaAdminWorkspaceProvisioningService', () => {
   const userWorkspaceService = {
     create: jest.fn(),
     checkUserWorkspaceExists: jest.fn(),
+    countUserWorkspaces: jest.fn(),
   };
+  const userWorkspaceRepository = { count: jest.fn() };
   const onboardingService = {
     setOnboardingConnectAccountPending: jest.fn(),
     setOnboardingCreateProfilePending: jest.fn(),
@@ -107,6 +110,8 @@ describe('OrbivaAdminWorkspaceProvisioningService', () => {
     userRepository.findOne.mockResolvedValue(null);
     workspaceRepository.findOne.mockResolvedValue(null);
     userWorkspaceService.checkUserWorkspaceExists.mockResolvedValue(null);
+    userWorkspaceService.countUserWorkspaces.mockResolvedValue(1);
+    userWorkspaceRepository.count.mockResolvedValue(0);
 
     const testingModule = await Test.createTestingModule({
       providers: [
@@ -116,6 +121,10 @@ describe('OrbivaAdminWorkspaceProvisioningService', () => {
         {
           provide: getRepositoryToken(WorkspaceEntity),
           useValue: workspaceRepository,
+        },
+        {
+          provide: getRepositoryToken(UserWorkspaceEntity),
+          useValue: userWorkspaceRepository,
         },
         { provide: ApplicationService, useValue: applicationService },
         { provide: UserWorkspaceService, useValue: userWorkspaceService },
@@ -289,6 +298,154 @@ describe('OrbivaAdminWorkspaceProvisioningService', () => {
     expect(dataSource.transaction).not.toHaveBeenCalled();
     expect(workspaceService.activateWorkspace).not.toHaveBeenCalled();
   });
+
+  const buildWorkspace = (activationStatus: WorkspaceActivationStatus) =>
+    ({
+      id: 'existing-workspace-id',
+      subdomain: 'acme',
+      activationStatus,
+    }) as WorkspaceEntity;
+
+  const givenOwnerIsMemberOf = (workspace: WorkspaceEntity) => {
+    workspaceRepository.findOne.mockResolvedValue(workspace);
+    userWorkspaceService.checkUserWorkspaceExists.mockResolvedValue({
+      id: 'user-workspace-id',
+    });
+  };
+
+  it('returns no password link and rotates no token for a pre-existing user', async () => {
+    userRepository.findOne.mockResolvedValue(buildUser());
+
+    const result = await service.create(INPUT);
+
+    expect(result).toMatchObject({
+      ownerUserId: 'existing-user-id',
+      ownerCreated: false,
+      passwordSetupUrl: null,
+    });
+    expect(resetPasswordService.rotatePasswordResetToken).not.toHaveBeenCalled();
+  });
+
+  it('refuses a retry by a member of an already active workspace that has other members', async () => {
+    userRepository.findOne.mockResolvedValue(buildUser());
+    givenOwnerIsMemberOf(buildWorkspace(WorkspaceActivationStatus.ACTIVE));
+    userWorkspaceRepository.count.mockResolvedValue(1);
+
+    await expect(service.create(INPUT)).rejects.toBeInstanceOf(
+      ConflictException,
+    );
+    expect(workspaceService.activateWorkspace).not.toHaveBeenCalled();
+    expect(resetPasswordService.rotatePasswordResetToken).not.toHaveBeenCalled();
+  });
+
+  it.each(Object.values(WorkspaceActivationStatus))(
+    'refuses a non-member claiming an existing subdomain in any status (%s)',
+    async (activationStatus) => {
+      userRepository.findOne.mockResolvedValue(buildUser());
+      workspaceRepository.findOne.mockResolvedValue(
+        buildWorkspace(activationStatus),
+      );
+
+      await expect(service.create(INPUT)).rejects.toBeInstanceOf(
+        ConflictException,
+      );
+
+      userRepository.findOne.mockResolvedValue(null);
+
+      await expect(service.create(INPUT)).rejects.toBeInstanceOf(
+        ConflictException,
+      );
+      expect(dataSource.transaction).not.toHaveBeenCalled();
+      expect(workspaceService.activateWorkspace).not.toHaveBeenCalled();
+      expect(
+        resetPasswordService.rotatePasswordResetToken,
+      ).not.toHaveBeenCalled();
+    },
+  );
+
+  it('returns the existing workspace untouched when its only member retries after activation', async () => {
+    userRepository.findOne.mockResolvedValue(buildUser());
+    givenOwnerIsMemberOf(buildWorkspace(WorkspaceActivationStatus.ACTIVE));
+
+    const result = await service.create(INPUT);
+
+    expect(result).toEqual({
+      workspaceId: 'existing-workspace-id',
+      subdomainUrl: 'https://acme.orbiva.test/',
+      ownerUserId: 'existing-user-id',
+      ownerCreated: false,
+      passwordSetupUrl: null,
+    });
+    expect(userWorkspaceRepository.count).toHaveBeenCalledWith({
+      where: {
+        workspaceId: 'existing-workspace-id',
+        userId: expect.anything(),
+      },
+    });
+    expect(dataSource.transaction).not.toHaveBeenCalled();
+    expect(workspaceService.activateWorkspace).not.toHaveBeenCalled();
+    expect(resetPasswordService.rotatePasswordResetToken).not.toHaveBeenCalled();
+  });
+
+  it.each([{ canImpersonate: true }, { canAccessFullAdminPanel: true }])(
+    'refuses to make a server operator the owner (%p)',
+    async (privileges) => {
+      userRepository.findOne.mockResolvedValue(buildUser(privileges));
+
+      await expect(service.create(INPUT)).rejects.toBeInstanceOf(
+        ConflictException,
+      );
+
+      givenOwnerIsMemberOf(
+        buildWorkspace(WorkspaceActivationStatus.PENDING_CREATION),
+      );
+
+      await expect(service.create(INPUT)).rejects.toBeInstanceOf(
+        ConflictException,
+      );
+      expect(dataSource.transaction).not.toHaveBeenCalled();
+      expect(workspaceService.activateWorkspace).not.toHaveBeenCalled();
+      expect(
+        resetPasswordService.rotatePasswordResetToken,
+      ).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    { case: 'passwordless, single workspace', user: {}, workspaceCount: 1, expectLink: true },
+    { case: 'has another workspace', user: {}, workspaceCount: 2, expectLink: false },
+    { case: 'has a password', user: { passwordHash: 'hashed-password' }, workspaceCount: 1, expectLink: false },
+  ])(
+    'returns a link on resume only for a passwordless user with no other workspace and no privileges ($case)',
+    async ({ user, workspaceCount, expectLink }) => {
+      userRepository.findOne.mockResolvedValue(buildUser(user));
+      givenOwnerIsMemberOf(
+        buildWorkspace(WorkspaceActivationStatus.PENDING_CREATION),
+      );
+      userWorkspaceService.countUserWorkspaces.mockResolvedValue(workspaceCount);
+
+      const result = await service.create(INPUT);
+
+      expect(workspaceService.activateWorkspace).toHaveBeenCalled();
+      expect(result.ownerCreated).toBe(false);
+
+      if (expectLink) {
+        expect(result.passwordSetupUrl).toMatch(
+          /^https:\/\/acme\.orbiva\.test\/reset-password\/[0-9a-f]{64}$/,
+        );
+        expect(
+          resetPasswordService.rotatePasswordResetToken,
+        ).toHaveBeenCalledWith(
+          expect.objectContaining({ userId: 'existing-user-id' }),
+        );
+      } else {
+        expect(result.passwordSetupUrl).toBeNull();
+        expect(
+          resetPasswordService.rotatePasswordResetToken,
+        ).not.toHaveBeenCalled();
+      }
+    },
+  );
 
   it('normalises the owner email to lower case', async () => {
     await service.create({ ...INPUT, ownerEmail: 'Owner@ACME.com' });
