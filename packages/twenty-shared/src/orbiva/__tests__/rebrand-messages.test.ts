@@ -72,10 +72,69 @@ describe('rebrandMessages', () => {
     });
   });
 
+  // Real translations from the twenty-front, twenty-server and twenty-emails catalogs.
+  it('replaces hyphenated compounds used by other locales', () => {
+    expect(
+      rebrandMessages(
+        {
+          de: ['Twenty-Logo'],
+          sv: [
+            'Fel i sessionen för faktureringsportalen. Försök igen eller kontakta Twenty-teamet',
+          ],
+          fi: ['Käytä Twenty-työtilaasi MCP:n kautta'],
+          serverDe: ['Ihre Twenty-Testphase endet bald'],
+        },
+        'Orbiva',
+      ),
+    ).toEqual({
+      de: ['Orbiva-Logo'],
+      sv: [
+        'Fel i sessionen för faktureringsportalen. Försök igen eller kontakta Orbiva-teamet',
+      ],
+      fi: ['Käytä Orbiva-työtilaasi MCP:n kautta'],
+      serverDe: ['Ihre Orbiva-Testphase endet bald'],
+    });
+  });
+
+  it('replaces the name before a colon suffix and keeps the suffix', () => {
+    expect(
+      rebrandMessages(
+        {
+          sv: ['Öppna Replit med Twenty:s fjärrserverkonfiguration.'],
+          fi: ['Twenty:tä käyttäessäsi hyväksyt'],
+        },
+        'Orbiva',
+      ),
+    ).toEqual({
+      sv: ['Öppna Replit med Orbiva:s fjärrserverkonfiguration.'],
+      fi: ['Orbiva:tä käyttäessäsi hyväksyt'],
+    });
+  });
+
+  it('keeps glued suffixes, an accepted limitation', () => {
+    const messages = {
+      fi: ['Palkkaa kumppani auttamaan Twentyn käyttöönotossa ja räätälöinnissä.'],
+      fiUmlaut: ['kun et katso Twentyä.'],
+    };
+
+    expect(rebrandMessages(messages, 'Orbiva')).toEqual(messages);
+  });
+
+  it('still keeps a hyphenated or suffixed form under a keep id', () => {
+    const messages = {
+      '+n2jpB': [
+        'Öppna Cursors MCP-installationsprogram med Twenty:s fjärrserverkonfiguration.',
+      ],
+    };
+
+    expect(rebrandMessages(messages, 'Orbiva')).toEqual(messages);
+  });
+
   it('does not touch twenty.com, docs.twenty.com or twenty-sdk', () => {
     const messages = {
       a: ['See https://docs.twenty.com/Twenty/start and twenty.com'],
-      b: ['Install twenty-sdk and Twenty-SDK, then run twenty dev'],
+      b: ['Install twenty-sdk and @twenty.com, then run twenty dev'],
+      e: ['Open app.twenty.com or write to contact@twenty.com'],
       c: ['Twenty.com, Public Benefit Corporation'],
       d: ['Mail support@Twenty.com or visit www.Twenty.com'],
     };

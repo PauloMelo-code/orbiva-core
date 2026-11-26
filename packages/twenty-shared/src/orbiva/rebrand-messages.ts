@@ -2,10 +2,11 @@ import { ORBIVA_KEEP_TWENTY_MESSAGE_IDS } from './keep-twenty-message-ids';
 
 const UPSTREAM_PRODUCT_NAME = 'Twenty';
 
-// The whole word only, and not when glued to a domain, an e-mail, a path or a package name
-// (Twenty.com, docs.Twenty.com, support@Twenty.com, Twenty-SDK).
+// Not when glued to a domain, an e-mail or a path (Twenty.com, docs.Twenty.com, support@Twenty.com);
+// compounds of other locales are replaced (Twenty-Logo, Twenty:s). Lowercase twenty-sdk never matches.
+// Glued suffixes (Twentyn, Twentyä) stay as they are: accepted limitation.
 const PRODUCT_NAME_PATTERN =
-  /(?<![.\-_/@:\w])Twenty(?![\w]|[.\-_/@:][\w])/g;
+  /(?<![.\-_/@:\p{L}\p{N}_])Twenty(?![\p{L}\p{N}_]|[._/@][\p{L}\p{N}_])/gu;
 const URL_PATTERN = /(https?:\/\/\S+)/;
 
 const rebrandText = (text: string, productName: string): string =>
