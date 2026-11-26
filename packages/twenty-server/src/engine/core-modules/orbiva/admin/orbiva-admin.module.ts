@@ -14,6 +14,7 @@ import { OrbivaAdminWorkspaceAccessService } from 'src/engine/core-modules/orbiv
 import { OrbivaAdminWorkspaceProvisioningService } from 'src/engine/core-modules/orbiva/admin/services/orbiva-admin-workspace-provisioning.service';
 import { OrbivaAdminWorkspaceQueryService } from 'src/engine/core-modules/orbiva/admin/services/orbiva-admin-workspace-query.service';
 import { OrbivaAdminWorkspaceSettingsService } from 'src/engine/core-modules/orbiva/admin/services/orbiva-admin-workspace-settings.service';
+import { OrbivaAdminWorkspaceRoleService } from 'src/engine/core-modules/orbiva/admin/services/orbiva-admin-workspace-role.service';
 import { PublicDomainEntity } from 'src/engine/core-modules/public-domain/public-domain.entity';
 import { UserWorkspaceEntity } from 'src/engine/core-modules/user-workspace/user-workspace.entity';
 import { UserWorkspaceModule } from 'src/engine/core-modules/user-workspace/user-workspace.module';
@@ -51,6 +52,7 @@ import { WorkspaceCacheModule } from 'src/engine/workspace-cache/workspace-cache
     OrbivaAdminWorkspaceProvisioningService,
     OrbivaAdminWorkspaceAccessService,
     OrbivaAdminWorkspaceSettingsService,
+    OrbivaAdminWorkspaceRoleService,
   ],
 })
 export class OrbivaAdminModule {}

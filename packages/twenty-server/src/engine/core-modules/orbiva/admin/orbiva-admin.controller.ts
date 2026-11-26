@@ -16,6 +16,7 @@ import {
 } from '@nestjs/common';
 
 import { RestApiExceptionFilter } from 'src/engine/api/rest/rest-api-exception.filter';
+import { AssignOrbivaMemberRoleInput } from 'src/engine/core-modules/orbiva/admin/dtos/assign-orbiva-member-role.input';
 import { CreateOrbivaApiKeyInput } from 'src/engine/core-modules/orbiva/admin/dtos/create-orbiva-api-key.input';
 import { CreateOrbivaWorkspaceInput } from 'src/engine/core-modules/orbiva/admin/dtos/create-orbiva-workspace.input';
 import { type OrbivaAdminWorkspaceDto } from 'src/engine/core-modules/orbiva/admin/dtos/orbiva-admin-workspace.dto';
@@ -30,6 +31,11 @@ import {
 } from 'src/engine/core-modules/orbiva/admin/services/orbiva-admin-workspace-access.service';
 import { OrbivaAdminWorkspaceProvisioningService } from 'src/engine/core-modules/orbiva/admin/services/orbiva-admin-workspace-provisioning.service';
 import { OrbivaAdminWorkspaceQueryService } from 'src/engine/core-modules/orbiva/admin/services/orbiva-admin-workspace-query.service';
+import {
+  OrbivaAdminWorkspaceRoleService,
+  type OrbivaMemberRoleAssignedDto,
+  type OrbivaWorkspaceRoleDto,
+} from 'src/engine/core-modules/orbiva/admin/services/orbiva-admin-workspace-role.service';
 import { OrbivaAdminWorkspaceSettingsService } from 'src/engine/core-modules/orbiva/admin/services/orbiva-admin-workspace-settings.service';
 import { NoPermissionGuard } from 'src/engine/guards/no-permission.guard';
 import { PublicEndpointGuard } from 'src/engine/guards/public-endpoint.guard';
@@ -45,6 +51,7 @@ export class OrbivaAdminController {
     private readonly orbivaAdminWorkspaceProvisioningService: OrbivaAdminWorkspaceProvisioningService,
     private readonly orbivaAdminWorkspaceAccessService: OrbivaAdminWorkspaceAccessService,
     private readonly orbivaAdminWorkspaceSettingsService: OrbivaAdminWorkspaceSettingsService,
+    private readonly orbivaAdminWorkspaceRoleService: OrbivaAdminWorkspaceRoleService,
   ) {}
 
   @Get('health')
@@ -110,6 +117,26 @@ export class OrbivaAdminController {
     return this.orbivaAdminWorkspaceSettingsService.updateDisplayName(
       workspaceId,
       input.displayName,
+    );
+  }
+
+  @Get('workspaces/:workspaceId/roles')
+  async listRoles(
+    @Param('workspaceId', ParseUUIDPipe) workspaceId: string,
+  ): Promise<OrbivaWorkspaceRoleDto[]> {
+    return this.orbivaAdminWorkspaceRoleService.listRoles(workspaceId);
+  }
+
+  @Put('workspaces/:workspaceId/members/:userId/role')
+  async assignMemberRole(
+    @Param('workspaceId', ParseUUIDPipe) workspaceId: string,
+    @Param('userId', ParseUUIDPipe) userId: string,
+    @Body() input: AssignOrbivaMemberRoleInput,
+  ): Promise<OrbivaMemberRoleAssignedDto> {
+    return this.orbivaAdminWorkspaceRoleService.assignRole(
+      workspaceId,
+      userId,
+      input.roleUniversalIdentifier,
     );
   }
 }
