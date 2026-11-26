@@ -45,7 +45,11 @@ export const buildUser = (overrides: Partial<UserEntity> = {}) =>
 
 export const setupProvisioningTest = () => {
   const queryRunner = {
+    startTransaction: jest.fn(),
+    commitTransaction: jest.fn(),
+    rollbackTransaction: jest.fn(),
     manager: {
+      findOne: jest.fn(),
       save: jest.fn(async (target: unknown, entity: object) =>
         target === UserEntity
           ? {
@@ -131,6 +135,7 @@ export const setupProvisioningTest = () => {
     );
     delete config.ORBIVA_SUPPORT_USER_EMAIL;
     delete config.ORBIVA_DEFAULT_USER_LOCALE;
+    queryRunner.manager.findOne.mockResolvedValue(null);
     workspaceCacheService.getOrRecompute.mockResolvedValue({
       flatRoleMaps: {
         byUniversalIdentifier: {

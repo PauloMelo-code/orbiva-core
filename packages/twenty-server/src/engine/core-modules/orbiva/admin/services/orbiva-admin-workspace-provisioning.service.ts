@@ -27,6 +27,7 @@ import { type CreateOrbivaWorkspaceInput } from 'src/engine/core-modules/orbiva/
 import { type OrbivaWorkspaceCreatedDto } from 'src/engine/core-modules/orbiva/admin/dtos/orbiva-workspace-created.dto';
 import { buildOrbivaNewUser } from 'src/engine/core-modules/orbiva/admin/utils/build-orbiva-new-user.util';
 import { getOrbivaDefaultUserLocale } from 'src/engine/core-modules/orbiva/admin/utils/get-orbiva-default-user-locale.util';
+import { saveUserToleratingConcurrentCreation } from 'src/engine/core-modules/orbiva/admin/utils/save-user-tolerating-concurrent-creation.util';
 import { UserWorkspaceEntity } from 'src/engine/core-modules/user-workspace/user-workspace.entity';
 import { UserWorkspaceService } from 'src/engine/core-modules/user-workspace/user-workspace.service';
 import { UserEntity } from 'src/engine/core-modules/user/user.entity';
@@ -115,13 +116,14 @@ export class OrbivaAdminWorkspaceProvisioningService {
           })
         : null;
 
-    const { owner, workspace, isResumed } = await this.resumeOrCreateWorkspace({
-      input,
-      ownerEmail,
-      displayName,
-      existingOwner,
-      supportUserId: existingSupportUser?.id,
-    });
+    const { owner, workspace, isResumed, isOwnerCreated } =
+      await this.resumeOrCreateWorkspace({
+        input,
+        ownerEmail,
+        displayName,
+        existingOwner,
+        supportUserId: existingSupportUser?.id,
+      });
 
     if (ACTIVATION_PENDING_STATUSES.includes(workspace.activationStatus)) {
       try {
@@ -148,9 +150,9 @@ export class OrbivaAdminWorkspaceProvisioningService {
     });
 
     // Existing users use the normal "forgot password" flow; a link here could hand over their account.
-    const canIssuePasswordLink = isDefined(existingOwner)
-      ? isResumed && (await this.isOnlyOwnerOfThisPendingWorkspace(owner))
-      : true;
+    const canIssuePasswordLink =
+      isOwnerCreated ||
+      (isResumed && (await this.isOnlyOwnerOfThisPendingWorkspace(owner)));
 
     const passwordSetupUrl = canIssuePasswordLink
       ? await this.buildPasswordSetupUrl(owner, workspace)
@@ -163,7 +165,7 @@ export class OrbivaAdminWorkspaceProvisioningService {
       subdomainUrl:
         this.workspaceDomainsService.getWorkspaceUrls(workspace).subdomainUrl,
       ownerUserId: owner.id,
-      ownerCreated: !isDefined(existingOwner),
+      ownerCreated: isOwnerCreated,
       passwordSetupUrl,
       supportUserId,
     };
@@ -185,6 +187,7 @@ export class OrbivaAdminWorkspaceProvisioningService {
     owner: UserEntity;
     workspace: WorkspaceEntity;
     isResumed: boolean;
+    isOwnerCreated: boolean;
   }> {
     const workspaceWithSubdomain = await this.workspaceRepository.findOne({
       where: { subdomain: input.subdomain },
@@ -211,6 +214,7 @@ export class OrbivaAdminWorkspaceProvisioningService {
         isResumed: ACTIVATION_PENDING_STATUSES.includes(
           workspaceWithSubdomain.activationStatus,
         ),
+        isOwnerCreated: false,
       };
     }
 
@@ -222,21 +226,31 @@ export class OrbivaAdminWorkspaceProvisioningService {
     return this.dataSource.transaction(async (entityManager) => {
       const queryRunner = entityManager.queryRunner as QueryRunner;
 
-      const owner =
-        existingOwner ??
-        (await queryRunner.manager.save(
-          UserEntity,
-          this.userRepository.create(
-            buildOrbivaNewUser({
-              email: ownerEmail,
-              firstName: input.ownerFirstName?.trim() ?? '',
-              lastName: input.ownerLastName?.trim() ?? '',
-              locale:
-                input.locale ??
-                getOrbivaDefaultUserLocale(this.twentyConfigService),
-            }),
-          ),
-        ));
+      const { user: owner, isCreated: isOwnerCreated } = isDefined(
+        existingOwner,
+      )
+        ? { user: existingOwner, isCreated: false }
+        : await saveUserToleratingConcurrentCreation({
+            save: () =>
+              queryRunner.manager.save(
+                UserEntity,
+                this.userRepository.create(
+                  buildOrbivaNewUser({
+                    email: ownerEmail,
+                    firstName: input.ownerFirstName?.trim() ?? '',
+                    lastName: input.ownerLastName?.trim() ?? '',
+                    locale:
+                      input.locale ??
+                      getOrbivaDefaultUserLocale(this.twentyConfigService),
+                  }),
+                ),
+              ),
+            findExisting: () =>
+              queryRunner.manager.findOne(UserEntity, {
+                where: { email: ownerEmail },
+              }),
+            queryRunner,
+          });
 
       const workspace = await queryRunner.manager.save(
         WorkspaceEntity,
@@ -260,7 +274,7 @@ export class OrbivaAdminWorkspaceProvisioningService {
         {
           userId: owner.id,
           workspaceId,
-          isExistingUser: isDefined(existingOwner),
+          isExistingUser: !isOwnerCreated,
           applicationUniversalIdentifier: customApplication.universalIdentifier,
           locale: owner.locale,
         },
@@ -269,14 +283,14 @@ export class OrbivaAdminWorkspaceProvisioningService {
 
       // The agency invites the team and connects mailboxes itself: no such onboarding steps.
       // The profile step only asks for a name the agency did not give.
-      if (!isDefined(existingOwner) && !isNonEmptyString(owner.firstName)) {
+      if (isOwnerCreated && !isNonEmptyString(owner.firstName)) {
         await this.onboardingService.setOnboardingCreateProfilePending(
           { userId: owner.id, workspaceId, value: true },
           queryRunner,
         );
       }
 
-      return { owner, workspace, isResumed: false };
+      return { owner, workspace, isResumed: false, isOwnerCreated };
     });
   }
 
@@ -346,18 +360,26 @@ export class OrbivaAdminWorkspaceProvisioningService {
     }
 
     try {
-      const supportUser =
-        existingSupportUser ??
-        (await this.userRepository.save(
-          this.userRepository.create(
-            buildOrbivaNewUser({
-              email: supportUserEmail,
-              firstName: '',
-              lastName: '',
-              locale: getOrbivaDefaultUserLocale(this.twentyConfigService),
-            }),
-          ),
-        ));
+      const { user: supportUser, isCreated: isSupportUserCreated } =
+        isDefined(existingSupportUser)
+          ? { user: existingSupportUser, isCreated: false }
+          : await saveUserToleratingConcurrentCreation({
+              save: () =>
+                this.userRepository.save(
+                  this.userRepository.create(
+                    buildOrbivaNewUser({
+                      email: supportUserEmail,
+                      firstName: '',
+                      lastName: '',
+                      locale: getOrbivaDefaultUserLocale(this.twentyConfigService),
+                    }),
+                  ),
+                ),
+              findExisting: () =>
+                this.userRepository.findOne({
+                  where: { email: supportUserEmail },
+                }),
+            });
 
       const userWorkspace =
         (await this.userWorkspaceService.checkUserWorkspaceExists(
@@ -367,7 +389,7 @@ export class OrbivaAdminWorkspaceProvisioningService {
         (await this.userWorkspaceService.create({
           userId: supportUser.id,
           workspaceId: workspace.id,
-          isExistingUser: isDefined(existingSupportUser),
+          isExistingUser: !isSupportUserCreated,
           locale: supportUser.locale,
         }));
 
