@@ -1,11 +1,16 @@
 #!/usr/bin/env bash
-# Builds the orbiva-core image from this fork. Usage: bash orbiva/build-image.sh [tag]
+# Builds the orbiva-core image from this fork. Usage: bash orbiva/build-image.sh <tag>
 set -euo pipefail
 cd "$(dirname "$0")/.."
-TAG="${1:-2.63.0-orbiva.1}"
-# APP_VERSION stays the plain upstream version: a semver pre-release suffix would sort
-# below 2.63.0 and break upgrade and app-compatibility (engines.twenty) checks.
-UPSTREAM_VERSION="${TAG%%-*}"
+TAG="${1:?usage: bash orbiva/build-image.sh <upstream-version>-orbiva.<n>   e.g. 2.63.0-orbiva.2}"
+
+# APP_VERSION must be the plain upstream version of the checked-out source: a semver
+# pre-release suffix would sort below it and break upgrade and app (engines.twenty) checks.
+UPSTREAM_VERSION="$(git describe --tags --match 'twenty/v*' --abbrev=0 | sed 's#^twenty/v##')"
+case "$TAG" in
+  "${UPSTREAM_VERSION}-orbiva."*) ;;
+  *) echo "tag '$TAG' does not match the source version (expected ${UPSTREAM_VERSION}-orbiva.<n>)"; exit 1 ;;
+esac
 
 bash orbiva/check-patches.sh
 

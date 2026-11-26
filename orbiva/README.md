@@ -24,8 +24,8 @@ bash orbiva/check-patches.sh
 ## Building the image
 
 ```bash
-bash orbiva/build-image.sh            # orbiva-core:2.63.0-orbiva.1
-bash orbiva/build-image.sh 2.63.0-orbiva.2
+bash orbiva/build-image.sh 2.63.0-orbiva.1
 ```
 
-Bump the `orbiva.N` suffix on every change to this fork.
+The tag is required and must start with the upstream version of the checked-out source.
+Bump the `orbiva.N` suffix on every change to this fork; never rebuild over a tag in use.
