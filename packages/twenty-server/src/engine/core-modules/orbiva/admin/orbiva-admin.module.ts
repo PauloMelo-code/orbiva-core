@@ -15,6 +15,7 @@ import { OrbivaAdminWorkspaceProvisioningService } from 'src/engine/core-modules
 import { OrbivaAdminWorkspaceQueryService } from 'src/engine/core-modules/orbiva/admin/services/orbiva-admin-workspace-query.service';
 import { OrbivaAdminWorkspaceSettingsService } from 'src/engine/core-modules/orbiva/admin/services/orbiva-admin-workspace-settings.service';
 import { OrbivaAdminWorkspaceRoleService } from 'src/engine/core-modules/orbiva/admin/services/orbiva-admin-workspace-role.service';
+import { OrbivaBrandingModule } from 'src/engine/core-modules/orbiva/branding/orbiva-branding.module';
 import { PublicDomainEntity } from 'src/engine/core-modules/public-domain/public-domain.entity';
 import { UserWorkspaceEntity } from 'src/engine/core-modules/user-workspace/user-workspace.entity';
 import { UserWorkspaceModule } from 'src/engine/core-modules/user-workspace/user-workspace.module';
@@ -38,6 +39,7 @@ import { WorkspaceCacheModule } from 'src/engine/workspace-cache/workspace-cache
     CoreEntityCacheModule,
     DomainServerConfigModule,
     OnboardingModule,
+    OrbivaBrandingModule,
     RoleAssignmentModule,
     SubdomainManagerModule,
     UserWorkspaceModule,

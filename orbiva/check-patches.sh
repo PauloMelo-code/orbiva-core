@@ -21,6 +21,8 @@ check "demo-data-prefill-optional"   packages/twenty-server/src/engine/core-modu
 # The flag only matters while activation still prefills through this method.
 check "demo-data-prefill-still-wired"   packages/twenty-server/src/engine/core-modules/workspace/services/workspace.service.ts   "await this.prefillCreatedWorkspaceRecords({"
 check "support-user-config"   packages/twenty-server/src/engine/core-modules/twenty-config/config-variables.ts   "ORBIVA_SUPPORT_USER_EMAIL: string;"
+check "product-brand-config"   packages/twenty-server/src/engine/core-modules/twenty-config/config-variables.ts   "ORBIVA_PRODUCT_NAME = '"
+check "product-brand-urls-config"   packages/twenty-server/src/engine/core-modules/twenty-config/config-variables.ts   "ORBIVA_SUPPORT_URL: string;"
 if [ "$(grep -c "ENV THREADS_WORKER_INIT_TIMEOUT=120000" packages/twenty-docker/twenty/Dockerfile)" != "2" ]; then
   echo "MISSING PATCH: build-worker-timeout (Dockerfile must set it in both build stages)"; fail=1
 fi

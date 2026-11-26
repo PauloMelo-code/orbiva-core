@@ -21,6 +21,7 @@ import { CreateOrbivaApiKeyInput } from 'src/engine/core-modules/orbiva/admin/dt
 import { CreateOrbivaWorkspaceInput } from 'src/engine/core-modules/orbiva/admin/dtos/create-orbiva-workspace.input';
 import { type OrbivaAdminWorkspaceDto } from 'src/engine/core-modules/orbiva/admin/dtos/orbiva-admin-workspace.dto';
 import { SetOrbivaCustomDomainInput } from 'src/engine/core-modules/orbiva/admin/dtos/set-orbiva-custom-domain.input';
+import { SetOrbivaWorkspaceBrandInput } from 'src/engine/core-modules/orbiva/admin/dtos/set-orbiva-workspace-brand.input';
 import { UpdateOrbivaWorkspaceInput } from 'src/engine/core-modules/orbiva/admin/dtos/update-orbiva-workspace.input';
 import { type OrbivaWorkspaceCreatedDto } from 'src/engine/core-modules/orbiva/admin/dtos/orbiva-workspace-created.dto';
 import { OrbivaAdminSecretGuard } from 'src/engine/core-modules/orbiva/admin/guards/orbiva-admin-secret.guard';
@@ -37,6 +38,10 @@ import {
   type OrbivaWorkspaceRoleDto,
 } from 'src/engine/core-modules/orbiva/admin/services/orbiva-admin-workspace-role.service';
 import { OrbivaAdminWorkspaceSettingsService } from 'src/engine/core-modules/orbiva/admin/services/orbiva-admin-workspace-settings.service';
+import {
+  OrbivaWorkspaceBrandService,
+  type OrbivaWorkspaceBrand,
+} from 'src/engine/core-modules/orbiva/branding/orbiva-workspace-brand.service';
 import { NoPermissionGuard } from 'src/engine/guards/no-permission.guard';
 import { PublicEndpointGuard } from 'src/engine/guards/public-endpoint.guard';
 
@@ -52,6 +57,7 @@ export class OrbivaAdminController {
     private readonly orbivaAdminWorkspaceAccessService: OrbivaAdminWorkspaceAccessService,
     private readonly orbivaAdminWorkspaceSettingsService: OrbivaAdminWorkspaceSettingsService,
     private readonly orbivaAdminWorkspaceRoleService: OrbivaAdminWorkspaceRoleService,
+    private readonly orbivaWorkspaceBrandService: OrbivaWorkspaceBrandService,
   ) {}
 
   @Get('health')
@@ -118,6 +124,29 @@ export class OrbivaAdminController {
       workspaceId,
       input.displayName,
     );
+  }
+
+  @Get('workspaces/:workspaceId/brand')
+  async getBrand(
+    @Param('workspaceId', ParseUUIDPipe) workspaceId: string,
+  ): Promise<OrbivaWorkspaceBrand> {
+    await this.orbivaAdminWorkspaceQueryService.findOneOrThrow(workspaceId);
+
+    return this.orbivaWorkspaceBrandService.get(workspaceId);
+  }
+
+  @Put('workspaces/:workspaceId/brand')
+  async setBrand(
+    @Param('workspaceId', ParseUUIDPipe) workspaceId: string,
+    @Body() input: SetOrbivaWorkspaceBrandInput,
+  ): Promise<OrbivaWorkspaceBrand> {
+    await this.orbivaAdminWorkspaceQueryService.findOneOrThrow(workspaceId);
+
+    return this.orbivaWorkspaceBrandService.set(workspaceId, {
+      accentColor: input.accentColor,
+      emailSenderName: input.emailSenderName,
+      emailReplyTo: input.emailReplyTo,
+    });
   }
 
   @Get('workspaces/:workspaceId/roles')
