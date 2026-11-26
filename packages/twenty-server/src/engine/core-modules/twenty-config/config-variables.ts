@@ -1922,6 +1922,72 @@ export class ConfigVariables {
   @IsOptional()
   ORBIVA_SUPPORT_USER_EMAIL: string;
 
+  // Env only: twenty-shared i18n and twenty-emails read process.env.ORBIVA_PRODUCT_NAME directly.
+  @ConfigVariablesMetadata({
+    group: ConfigVariablesGroup.SERVER_CONFIG,
+    description:
+      'Orbiva: product name shown in page titles, texts and emails. The only place the name is set.',
+    isEnvOnly: true,
+    type: ConfigVariableType.STRING,
+  })
+  @IsOptional()
+  ORBIVA_PRODUCT_NAME = 'Orbiva';
+
+  @ConfigVariablesMetadata({
+    group: ConfigVariablesGroup.SERVER_CONFIG,
+    description: 'Orbiva: product description used in page metadata',
+    isEnvOnly: true,
+    type: ConfigVariableType.STRING,
+  })
+  @IsOptional()
+  ORBIVA_PRODUCT_DESCRIPTION = 'CRM';
+
+  @ConfigVariablesMetadata({
+    group: ConfigVariablesGroup.SERVER_CONFIG,
+    description:
+      'Orbiva: public URL of the source code (AGPL). Unset hides the link.',
+    isEnvOnly: true,
+    type: ConfigVariableType.STRING,
+  })
+  @IsOptional()
+  ORBIVA_SOURCE_CODE_URL: string;
+
+  @ConfigVariablesMetadata({
+    group: ConfigVariablesGroup.SERVER_CONFIG,
+    description: 'Orbiva: documentation URL. Unset hides documentation links.',
+    isEnvOnly: true,
+    type: ConfigVariableType.STRING,
+  })
+  @IsOptional()
+  ORBIVA_DOCS_URL: string;
+
+  @ConfigVariablesMetadata({
+    group: ConfigVariablesGroup.SERVER_CONFIG,
+    description: 'Orbiva: terms of service URL. Unset hides the link.',
+    isEnvOnly: true,
+    type: ConfigVariableType.STRING,
+  })
+  @IsOptional()
+  ORBIVA_TERMS_URL: string;
+
+  @ConfigVariablesMetadata({
+    group: ConfigVariablesGroup.SERVER_CONFIG,
+    description: 'Orbiva: privacy policy URL. Unset hides the link.',
+    isEnvOnly: true,
+    type: ConfigVariableType.STRING,
+  })
+  @IsOptional()
+  ORBIVA_PRIVACY_URL: string;
+
+  @ConfigVariablesMetadata({
+    group: ConfigVariablesGroup.SERVER_CONFIG,
+    description: 'Orbiva: support URL. Unset hides the link.',
+    isEnvOnly: true,
+    type: ConfigVariableType.STRING,
+  })
+  @IsOptional()
+  ORBIVA_SUPPORT_URL: string;
+
   @ConfigVariablesMetadata({
     group: ConfigVariablesGroup.ADVANCED_SETTINGS,
     description:
