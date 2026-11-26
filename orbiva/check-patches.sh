@@ -14,6 +14,9 @@ check "workspace-limit" \
 check "workspace-limit-still-wired"   packages/twenty-server/src/engine/core-modules/auth/services/sign-in-up.service.ts   "workspaceCount < MAX_WORKSPACES_WITHOUT_ENTERPRISE_KEY"
 check "tenant-code-guard"   packages/twenty-server/src/engine/core-modules/logic-function/logic-function-executor/logic-function-executor.service.ts   "assertCodeIsNotTenantAuthored({"
 check "tenant-code-guard-util"   packages/twenty-server/src/engine/core-modules/orbiva/utils/assert-code-is-not-tenant-authored.util.ts   "export const assertCodeIsNotTenantAuthored"
+if [ "$(grep -c "ENV THREADS_WORKER_INIT_TIMEOUT=120000" packages/twenty-docker/twenty/Dockerfile)" != "2" ]; then
+  echo "MISSING PATCH: build-worker-timeout (Dockerfile must set it in both build stages)"; fail=1
+fi
 # Absence check: the Code step must not come back into the workflow action picker.
 if grep -qE "^\s*CODE_ACTION," packages/twenty-front/src/modules/workflow/workflow-steps/workflow-actions/constants/CoreActions.ts; then
   echo "MISSING PATCH: workflow-code-step-hidden (CoreActions.ts lists CODE_ACTION again)"; fail=1

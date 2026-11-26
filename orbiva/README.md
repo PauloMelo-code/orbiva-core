@@ -15,6 +15,7 @@ Licensed under the same terms as upstream (AGPLv3, see `LICENSE`).
 | 1 | Removed the self-hosted limit of 5 workspaces (authorized by Twenty; see ADR 002 in the Orbiva repository) | `packages/twenty-server/src/engine/core-modules/auth/constants/max-workspaces-without-organization-key.constant.ts` |
 | 2 | Code authored inside a workspace (its "custom application": workflow Code steps, functions created through the API or the AI tool editor) is refused by the logic-function executor. Orbiva runs functions unsandboxed on a server shared by all clients, so only operator-deployed applications may run | `packages/twenty-server/src/engine/core-modules/logic-function/logic-function-executor/logic-function-executor.service.ts` (one call) + new `packages/twenty-server/src/engine/core-modules/orbiva/` |
 | 3 | The workflow "Code" step is no longer offered in the action picker | `packages/twenty-front/src/modules/workflow/workflow-steps/workflow-actions/constants/CoreActions.ts` |
+| 4 | Build only: `THREADS_WORKER_INIT_TIMEOUT=120000` in the two build stages, so the lingui step does not time out on small machines. Not present in the final image | `packages/twenty-docker/twenty/Dockerfile` |
 
 Every change must also be listed in `orbiva/check-patches.sh`, which fails when one is missing
 (for example after an upstream merge):

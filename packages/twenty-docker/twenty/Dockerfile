@@ -56,6 +56,8 @@ COPY ./packages/twenty-shared /app/packages/twenty-shared
 COPY ./packages/twenty-client-sdk /app/packages/twenty-client-sdk
 COPY ./packages/twenty-server /app/packages/twenty-server
 
+# orbiva: lingui's worker threads miss the default 10s start-up deadline on small build machines.
+ENV THREADS_WORKER_INIT_TIMEOUT=120000
 RUN npx nx run twenty-server:lingui:extract && \
     npx nx run twenty-server:lingui:compile && \
     npx nx run twenty-emails:lingui:extract && \
@@ -79,6 +81,8 @@ COPY ./packages/twenty-ui /app/packages/twenty-ui
 COPY ./packages/twenty-shared /app/packages/twenty-shared
 COPY ./packages/twenty-sdk /app/packages/twenty-sdk
 COPY ./packages/twenty-client-sdk /app/packages/twenty-client-sdk
+# orbiva: lingui's worker threads miss the default 10s start-up deadline on small build machines.
+ENV THREADS_WORKER_INIT_TIMEOUT=120000
 RUN npx nx run twenty-front:lingui:extract && \
     npx nx run twenty-front:lingui:compile
 # To skip the memory-intensive frontend build, pre-build on the host:

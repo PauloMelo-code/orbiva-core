@@ -8,6 +8,8 @@ COPY ./packages/twenty-shared /app/packages/twenty-shared
 COPY ./packages/twenty-client-sdk /app/packages/twenty-client-sdk
 COPY ./packages/twenty-server /app/packages/twenty-server
 
+ENV THREADS_WORKER_INIT_TIMEOUT=120000
+
 # Same preparation the production build does, minus the server build itself.
 RUN npx nx run twenty-server:lingui:extract && \
     npx nx run twenty-server:lingui:compile && \
