@@ -1922,6 +1922,16 @@ export class ConfigVariables {
   @IsOptional()
   ORBIVA_SUPPORT_USER_EMAIL: string;
 
+  @ConfigVariablesMetadata({
+    group: ConfigVariablesGroup.SERVER_CONFIG,
+    description:
+      'Orbiva: locale of the users the orbiva-admin API creates (owner, unless the request sets one, and support user).',
+    isEnvOnly: true,
+    type: ConfigVariableType.STRING,
+  })
+  @IsOptional()
+  ORBIVA_DEFAULT_USER_LOCALE = 'pt-BR';
+
   // Env only: twenty-shared i18n and twenty-emails read process.env.ORBIVA_PRODUCT_NAME directly.
   @ConfigVariablesMetadata({
     group: ConfigVariablesGroup.SERVER_CONFIG,

@@ -25,6 +25,8 @@ import { OnboardingService } from 'src/engine/core-modules/onboarding/onboarding
 import { TwentyConfigService } from 'src/engine/core-modules/twenty-config/twenty-config.service';
 import { type CreateOrbivaWorkspaceInput } from 'src/engine/core-modules/orbiva/admin/dtos/create-orbiva-workspace.input';
 import { type OrbivaWorkspaceCreatedDto } from 'src/engine/core-modules/orbiva/admin/dtos/orbiva-workspace-created.dto';
+import { buildOrbivaNewUser } from 'src/engine/core-modules/orbiva/admin/utils/build-orbiva-new-user.util';
+import { getOrbivaDefaultUserLocale } from 'src/engine/core-modules/orbiva/admin/utils/get-orbiva-default-user-locale.util';
 import { UserWorkspaceEntity } from 'src/engine/core-modules/user-workspace/user-workspace.entity';
 import { UserWorkspaceService } from 'src/engine/core-modules/user-workspace/user-workspace.service';
 import { UserEntity } from 'src/engine/core-modules/user/user.entity';
@@ -224,14 +226,16 @@ export class OrbivaAdminWorkspaceProvisioningService {
         existingOwner ??
         (await queryRunner.manager.save(
           UserEntity,
-          this.userRepository.create({
-            email: ownerEmail,
-            firstName: input.ownerFirstName?.trim() ?? '',
-            lastName: input.ownerLastName?.trim() ?? '',
-            isEmailVerified: true,
-            canImpersonate: false,
-            canAccessFullAdminPanel: false,
-          }),
+          this.userRepository.create(
+            buildOrbivaNewUser({
+              email: ownerEmail,
+              firstName: input.ownerFirstName?.trim() ?? '',
+              lastName: input.ownerLastName?.trim() ?? '',
+              locale:
+                input.locale ??
+                getOrbivaDefaultUserLocale(this.twentyConfigService),
+            }),
+          ),
         ));
 
       const workspace = await queryRunner.manager.save(
@@ -349,14 +353,14 @@ export class OrbivaAdminWorkspaceProvisioningService {
       const supportUser =
         existingSupportUser ??
         (await this.userRepository.save(
-          this.userRepository.create({
-            email: supportUserEmail,
-            firstName: '',
-            lastName: '',
-            isEmailVerified: true,
-            canImpersonate: false,
-            canAccessFullAdminPanel: false,
-          }),
+          this.userRepository.create(
+            buildOrbivaNewUser({
+              email: supportUserEmail,
+              firstName: '',
+              lastName: '',
+              locale: getOrbivaDefaultUserLocale(this.twentyConfigService),
+            }),
+          ),
         ));
 
       const userWorkspace =
