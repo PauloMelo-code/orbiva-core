@@ -6,6 +6,6 @@ export class SetOrbivaCustomDomainInput {
     (input: SetOrbivaCustomDomainInput) => input.customDomain !== null,
   )
   @IsString()
-  @IsFQDN()
+  @IsFQDN({ allow_trailing_dot: true })
   customDomain: string | null;
 }

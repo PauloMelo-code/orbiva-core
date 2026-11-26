@@ -1,11 +1,13 @@
-import { ConflictException } from '@nestjs/common';
+import { BadRequestException, ConflictException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
+import { QueryFailedError } from 'typeorm';
 
 import { CoreEntityCacheService } from 'src/engine/core-entity-cache/services/core-entity-cache.service';
+import { DomainServerConfigService } from 'src/engine/core-modules/domain/domain-server-config/services/domain-server-config.service';
 import { SetOrbivaCustomDomainInput } from 'src/engine/core-modules/orbiva/admin/dtos/set-orbiva-custom-domain.input';
 import { OrbivaAdminWorkspaceQueryService } from 'src/engine/core-modules/orbiva/admin/services/orbiva-admin-workspace-query.service';
 import { OrbivaAdminWorkspaceSettingsService } from 'src/engine/core-modules/orbiva/admin/services/orbiva-admin-workspace-settings.service';
@@ -24,6 +26,10 @@ describe('OrbivaAdminWorkspaceSettingsService', () => {
   const workspaceRepository = { update: jest.fn(), findOne: jest.fn() };
   const publicDomainRepository = { findOne: jest.fn() };
   const coreEntityCacheService = { invalidate: jest.fn() };
+  const domainServerConfigService = {
+    getFrontUrl: jest.fn(),
+    getPublicBaseHostnameOrUndefined: jest.fn(),
+  };
   const queryService = {
     findOneOrThrow: jest.fn(),
     findOneDtoOrThrow: jest.fn(),
@@ -35,6 +41,13 @@ describe('OrbivaAdminWorkspaceSettingsService', () => {
     publicDomainRepository.findOne.mockResolvedValue(null);
     queryService.findOneOrThrow.mockResolvedValue({ id: WORKSPACE_ID });
     queryService.findOneDtoOrThrow.mockResolvedValue({ id: WORKSPACE_ID });
+    workspaceRepository.update.mockResolvedValue({ affected: 1 });
+    domainServerConfigService.getFrontUrl.mockReturnValue(
+      new URL('https://orbiva.test'),
+    );
+    domainServerConfigService.getPublicBaseHostnameOrUndefined.mockReturnValue(
+      'orbiva-functions.test',
+    );
 
     const testingModule = await Test.createTestingModule({
       providers: [
@@ -48,6 +61,10 @@ describe('OrbivaAdminWorkspaceSettingsService', () => {
           useValue: publicDomainRepository,
         },
         { provide: CoreEntityCacheService, useValue: coreEntityCacheService },
+        {
+          provide: DomainServerConfigService,
+          useValue: domainServerConfigService,
+        },
         { provide: OrbivaAdminWorkspaceQueryService, useValue: queryService },
       ],
     }).compile();
@@ -89,6 +106,70 @@ describe('OrbivaAdminWorkspaceSettingsService', () => {
       customDomain: 'crm.client.com',
       isCustomDomainEnabled: true,
     });
+  });
+
+  it('stores a unicode domain as lower-case punycode', async () => {
+    await service.setCustomDomain(WORKSPACE_ID, 'CRM.Açaí.com.br');
+
+    expect(workspaceRepository.update).toHaveBeenCalledWith(WORKSPACE_ID, {
+      customDomain: 'crm.xn--aa-4iaz.com.br',
+      isCustomDomainEnabled: true,
+    });
+  });
+
+  it('strips one trailing dot', async () => {
+    await service.setCustomDomain(WORKSPACE_ID, 'crm.client.com.');
+
+    expect(workspaceRepository.update).toHaveBeenCalledWith(WORKSPACE_ID, {
+      customDomain: 'crm.client.com',
+      isCustomDomainEnabled: true,
+    });
+  });
+
+  it.each([
+    'orbiva.test',
+    'x.orbiva.test',
+    'APP.Orbiva.test.',
+    'orbiva-functions.test',
+    'a.orbiva-functions.test',
+  ])(
+    'refuses the server front or public domain %p with 400',
+    async (customDomain) => {
+      await expect(
+        service.setCustomDomain(WORKSPACE_ID, customDomain),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(workspaceRepository.update).not.toHaveBeenCalled();
+    },
+  );
+
+  it('accepts a domain that only ends with the front domain text', async () => {
+    await service.setCustomDomain(WORKSPACE_ID, 'notorbiva.test');
+
+    expect(workspaceRepository.update).toHaveBeenCalled();
+  });
+
+  it.each(['x.com:8080', 'user@x.com', 'x.com/path'])(
+    'refuses %p reaching the service with 400',
+    async (customDomain) => {
+      await expect(
+        service.setCustomDomain(WORKSPACE_ID, customDomain),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(workspaceRepository.update).not.toHaveBeenCalled();
+    },
+  );
+
+  it('answers 409 when the database refuses a duplicate domain', async () => {
+    workspaceRepository.update.mockRejectedValue(
+      Object.assign(
+        new QueryFailedError('UPDATE', [], new Error('duplicate key')),
+        { code: '23505' },
+      ),
+    );
+
+    await expect(
+      service.setCustomDomain(WORKSPACE_ID, 'crm.client.com'),
+    ).rejects.toBeInstanceOf(ConflictException);
+    expect(coreEntityCacheService.invalidate).not.toHaveBeenCalled();
   });
 
   it('accepts re-setting the domain the workspace already owns', async () => {
@@ -150,7 +231,7 @@ describe('OrbivaAdminWorkspaceSettingsService', () => {
       ).not.toHaveLength(0);
     });
 
-    it.each(['crm.client.com', 'CRM.Client.COM', null])(
+    it.each(['crm.client.com', 'CRM.Client.COM', 'crm.açaí.com.br', 'crm.client.com.', null])(
       'accepts %p',
       async (customDomain) => {
         expect(await validateCustomDomainInput({ customDomain })).toHaveLength(
