@@ -64,6 +64,8 @@ check "docs-url-branded"   packages/twenty-front/src/modules/support/utils/getDo
 check "frontend-503-text"   packages/twenty-server/src/engine/core-modules/frontend/frontend.service.ts   ".send(this.orbivaHtmlBrandService.getUnavailableText());"
 check "timeline-system-author"   packages/twenty-front/src/modules/activities/timeline-activities/utils/getTimelineActivityAuthorFullName.ts   "return getOrbivaBrand().productName;"
 check "nav-default-link"   packages/twenty-front/src/modules/navigation-menu-item/edit/hooks/useNavigationMenuItemAddOptions.tsx   "name: getOrbivaBrand().productName,"
+# Without ORBIVA_DOCS_URL getDocumentationUrl returns '': no blank tab.
+check "open-url-skips-empty"   packages/twenty-front/src/utils/openUrlInNewTab.ts   "if (url.trim() === '') {"
 if [ "$(grep -c "ENV THREADS_WORKER_INIT_TIMEOUT=120000" packages/twenty-docker/twenty/Dockerfile)" != "2" ]; then
   echo "MISSING PATCH: build-worker-timeout (Dockerfile must set it in both build stages)"; fail=1
 fi

@@ -17,6 +17,7 @@ export const getDocumentationUrl = ({
   path?: DocumentationPath | string;
 }): string => {
   if (getOrbivaBrandOrNull() !== null) {
+    // The agency docs are structured differently, so the path is dropped; '' = no docs (openUrlInNewTab skips it).
     return getOrbivaLinkUrl('docs', null) ?? '';
   }
 
