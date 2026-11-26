@@ -6,6 +6,9 @@ import {
   type DocumentationPath,
 } from 'twenty-shared/constants';
 
+import { getOrbivaBrandOrNull } from '@/orbiva/brand/utils/getOrbivaBrand';
+import { getOrbivaLinkUrl } from '@/orbiva/brand/utils/getOrbivaLinkUrl';
+
 export const getDocumentationUrl = ({
   locale,
   path = DOCUMENTATION_DEFAULT_PATH,
@@ -13,6 +16,10 @@ export const getDocumentationUrl = ({
   locale?: string | null;
   path?: DocumentationPath | string;
 }): string => {
+  if (getOrbivaBrandOrNull() !== null) {
+    return getOrbivaLinkUrl('docs', null) ?? '';
+  }
+
   if (!locale) {
     return `${DOCUMENTATION_BASE_URL}${path}`;
   }

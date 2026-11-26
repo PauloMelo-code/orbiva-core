@@ -1,4 +1,5 @@
 import { isMultiWorkspaceEnabledState } from '@/client-config/states/isMultiWorkspaceEnabledState';
+import { getOrbivaBrandOrNull } from '@/orbiva/brand/utils/getOrbivaBrand';
 import { SettingsPrivacyAiDataProcessing } from '@/settings/privacy/components/SettingsPrivacyAiDataProcessing';
 import { SettingsPrivacySafeguards } from '@/settings/privacy/components/SettingsPrivacySafeguards';
 import { SettingsPrivacySharingWithTwenty } from '@/settings/privacy/components/SettingsPrivacySharingWithTwenty';
@@ -17,7 +18,9 @@ export const SettingsPrivacy = () => {
     <>
       {isTwentyCloud && <SettingsPrivacySafeguards />}
       {isAiDataPolicyConfigurable && <SettingsPrivacyAiDataProcessing />}
-      {isMultiWorkspaceEnabled && <SettingsPrivacySharingWithTwenty />}
+      {isMultiWorkspaceEnabled && getOrbivaBrandOrNull() === null && (
+        <SettingsPrivacySharingWithTwenty />
+      )}
     </>
   );
 };

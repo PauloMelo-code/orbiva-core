@@ -2,6 +2,7 @@ import { type OpenAPIV3_1 } from 'openapi-types';
 import { ApiPath } from 'twenty-shared/types';
 
 import { computeOpenApiPath } from 'src/engine/core-modules/open-api/utils/path.util';
+import { getOrbivaProductName } from 'src/engine/core-modules/orbiva/branding/utils/get-orbiva-product-name.util';
 
 export const API_Version = 'v0.1';
 
@@ -12,7 +13,7 @@ export const baseSchema = (
   return {
     openapi: '3.1.1',
     info: {
-      title: 'Twenty Api',
+      title: `${getOrbivaProductName()} Api`,
       description: `Use this page to explore and call the **REST API**.
 
 ## Authentication

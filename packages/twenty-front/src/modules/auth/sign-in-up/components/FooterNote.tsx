@@ -5,6 +5,8 @@ import { useWorkspaceBypass } from '@/auth/sign-in-up/hooks/useWorkspaceBypass';
 import { getTwentyWebsiteUrl } from '@/auth/utils/getTwentyWebsiteUrl';
 import { useIsCurrentLocationOnAWorkspace } from '@/domain-manager/hooks/useIsCurrentLocationOnAWorkspace';
 import { ONBOARDING_CONTENT_BLOCK_WIDTH } from '@/onboarding/constants/OnboardingContentBlockWidth';
+import { OrbivaFooterNote } from '@/orbiva/brand/components/OrbivaFooterNote';
+import { getOrbivaBrandOrNull } from '@/orbiva/brand/utils/getOrbivaBrand';
 import { themeCssVariables } from 'twenty-ui/theme';
 
 const StyledCopyContainer = styled.div`
@@ -63,6 +65,12 @@ export const FooterNote = () => {
 
   const { shouldOfferBypass, shouldUseBypass, enableBypass } =
     useWorkspaceBypass();
+
+  if (getOrbivaBrandOrNull() !== null) {
+    const canBypass = isOnAWorkspace && shouldOfferBypass && !shouldUseBypass;
+
+    return <OrbivaFooterNote onBypass={canBypass ? enableBypass : null} />;
+  }
 
   if (!isOnAWorkspace) {
     return (

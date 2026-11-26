@@ -3,6 +3,7 @@ import { SettingsPath } from 'twenty-shared/types';
 import { useAuth } from '@/auth/hooks/useAuth';
 import { currentUserState } from '@/auth/states/currentUserState';
 import { currentWorkspaceMemberState } from '@/auth/states/currentWorkspaceMemberState';
+import { getOrbivaSourceCodeNavigationItem } from '@/orbiva/brand/utils/getOrbivaSourceCodeNavigationItem';
 import { billingState } from '@/client-config/states/billingState';
 import { supportChatState } from '@/client-config/states/supportChatState';
 import { permissionFlagMapSelector } from '@/settings/roles/states/permissionFlagMapSelector';
@@ -172,8 +173,9 @@ const useSettingsNavigationItems = (): SettingsNavigationSection[] => {
           label: t`Community`,
           path: SettingsPath.Community,
           Icon: IconUsers,
-          isHidden: !permissionFlagMap[PermissionFlagType.WORKSPACE],
+          isHidden: true,
         },
+        getOrbivaSourceCodeNavigationItem(t`Source code`),
         {
           label: t`Support`,
           onClick: () => window.FrontChat?.('show'),
@@ -187,6 +189,7 @@ const useSettingsNavigationItems = (): SettingsNavigationSection[] => {
               getDocumentationUrl({ locale: currentWorkspaceMember?.locale }),
             ),
           Icon: IconHelpCircle,
+          isHidden: getDocumentationUrl({}) === '',
         },
         {
           label: t`Logout`,

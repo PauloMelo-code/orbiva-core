@@ -51,6 +51,17 @@ for f in \
   packages/twenty-server/src/engine/workspace-manager/workspace-cleaner/services/cleaner.workspace-service.ts; do
   check "email-from-branded" "$f" "await getOrbivaEmailFrom(this.twentyConfigService, {"
 done
+# Remaining visible brand in the server and the UI.
+check "totp-issuer"   packages/twenty-server/src/engine/core-modules/two-factor-authentication/two-factor-authentication.service.ts   "buildOrbivaTotpIssuer(workspaceDisplayName)"
+check "mcp-server-name"   packages/twenty-server/src/engine/api/mcp/constants/mcp-server-info.const.ts   'return `${getOrbivaProductName()} MCP Server`;'
+check "open-api-title"   packages/twenty-server/src/engine/core-modules/open-api/utils/base-schema.util.ts   'title: `${getOrbivaProductName()} Api`,'
+check "nav-source-code"   packages/twenty-front/src/modules/settings/hooks/useSettingsNavigationItems.tsx   'getOrbivaSourceCodeNavigationItem(t`Source code`),'
+check "nav-community-hidden"   packages/twenty-front/src/modules/settings/hooks/useSettingsNavigationItems.tsx   "isHidden: true,"
+check "nav-docs-hidden"   packages/twenty-front/src/modules/settings/hooks/useSettingsNavigationItems.tsx   "isHidden: getDocumentationUrl({}) === '',"
+check "privacy-sharing-hidden"   packages/twenty-front/src/modules/settings/privacy/components/SettingsPrivacy.tsx   "isMultiWorkspaceEnabled && getOrbivaBrandOrNull() === null && ("
+check "front-default-workspace-logo"   packages/twenty-front/src/modules/ui/navigation/navigation-drawer/constants/DefaultWorkspaceLogo.ts   "'/images/icons/android/android-launchericon-192-192.png'"
+check "login-footer-links"   packages/twenty-front/src/modules/auth/sign-in-up/components/FooterNote.tsx   "<OrbivaFooterNote onBypass="
+check "docs-url-branded"   packages/twenty-front/src/modules/support/utils/getDocumentationUrl.ts   "return getOrbivaLinkUrl('docs', null) ?? '';"
 if [ "$(grep -c "ENV THREADS_WORKER_INIT_TIMEOUT=120000" packages/twenty-docker/twenty/Dockerfile)" != "2" ]; then
   echo "MISSING PATCH: build-worker-timeout (Dockerfile must set it in both build stages)"; fail=1
 fi
