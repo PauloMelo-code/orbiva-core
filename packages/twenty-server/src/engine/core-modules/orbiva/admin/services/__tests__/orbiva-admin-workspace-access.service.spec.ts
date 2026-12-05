@@ -48,6 +48,8 @@ describe('OrbivaAdminWorkspaceAccessService', () => {
   const apiKeyService = {
     create: jest.fn(),
     generateApiKeyToken: jest.fn(),
+    findActiveByWorkspaceId: jest.fn(),
+    revoke: jest.fn(),
   };
   const workspaceCacheService = { getOrRecompute: jest.fn() };
   let service: OrbivaAdminWorkspaceAccessService;
@@ -138,6 +140,52 @@ describe('OrbivaAdminWorkspaceAccessService', () => {
       token: 'jwt-token',
       expiresAt: '2026-03-31T00:00:00.000Z',
     });
+  });
+
+  it('revokes only the other active keys with the same name when asked to', async () => {
+    givenRolesInWorkspace(workspaceCacheService, [
+      {
+        id: 'admin-role-id',
+        universalIdentifier: ROLE_UNIVERSAL_IDENTIFIER,
+        canBeAssignedToApiKeys: true,
+      },
+    ]);
+    apiKeyService.create.mockResolvedValue({ id: 'new-key-id' });
+    apiKeyService.generateApiKeyToken.mockResolvedValue({ token: 'jwt-token' });
+    apiKeyService.findActiveByWorkspaceId.mockResolvedValue([
+      { id: 'lost-key-id', name: 'Agency panel' },
+      { id: 'new-key-id', name: 'Agency panel' },
+      { id: 'client-key-id', name: 'Client integration' },
+    ]);
+    apiKeyService.revoke.mockClear();
+
+    await service.createApiKey(WORKSPACE_ID, {
+      ...API_KEY_INPUT,
+      revokeOthersWithSameName: true,
+    });
+
+    expect(apiKeyService.revoke).toHaveBeenCalledTimes(1);
+    expect(apiKeyService.revoke).toHaveBeenCalledWith(
+      'lost-key-id',
+      WORKSPACE_ID,
+    );
+  });
+
+  it('leaves every other key alone by default', async () => {
+    givenRolesInWorkspace(workspaceCacheService, [
+      {
+        id: 'admin-role-id',
+        universalIdentifier: ROLE_UNIVERSAL_IDENTIFIER,
+        canBeAssignedToApiKeys: true,
+      },
+    ]);
+    apiKeyService.create.mockResolvedValue({ id: 'new-key-id' });
+    apiKeyService.generateApiKeyToken.mockResolvedValue({ token: 'jwt-token' });
+    apiKeyService.revoke.mockClear();
+
+    await service.createApiKey(WORKSPACE_ID, API_KEY_INPUT);
+
+    expect(apiKeyService.revoke).not.toHaveBeenCalled();
   });
 
   const givenStatusThen = (

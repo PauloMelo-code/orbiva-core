@@ -96,6 +96,17 @@ export class OrbivaAdminWorkspaceAccessService {
       throw new InternalServerErrorException('API key token was not generated');
     }
 
+    if (input.revokeOthersWithSameName === true) {
+      const activeKeys =
+        await this.apiKeyService.findActiveByWorkspaceId(workspaceId);
+
+      for (const otherKey of activeKeys) {
+        if (otherKey.id !== apiKey.id && otherKey.name === input.name) {
+          await this.apiKeyService.revoke(otherKey.id, workspaceId);
+        }
+      }
+    }
+
     this.logger.log(`create-api-key ${workspaceId}`);
 
     return {
