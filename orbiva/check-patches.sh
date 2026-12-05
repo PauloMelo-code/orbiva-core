@@ -15,6 +15,9 @@ check "workspace-limit-still-wired"   packages/twenty-server/src/engine/core-mod
 check "tenant-code-guard"   packages/twenty-server/src/engine/core-modules/logic-function/logic-function-executor/logic-function-executor.service.ts   "assertCodeIsNotTenantAuthored({"
 check "tenant-code-guard-util"   packages/twenty-server/src/engine/core-modules/orbiva/utils/assert-code-is-not-tenant-authored.util.ts   "export const assertCodeIsNotTenantAuthored"
 check "admin-module-registered"   packages/twenty-server/src/engine/core-modules/core-engine.module.ts   "OrbivaAdminModule,"
+check "deal-rules-module-registered"   packages/twenty-server/src/engine/core-modules/core-engine.module.ts   "OrbivaDealRulesModule,"
+# The deal rules only hold while every record write still runs pre-query hooks before its SQL.
+check "deal-rules-hooks-still-wired"   packages/twenty-server/src/engine/api/common/common-query-runners/common-base-query-runner.service.ts   "this.workspaceQueryHookService.executePreQueryHooks("
 check "admin-secret-config"   packages/twenty-server/src/engine/core-modules/twenty-config/config-variables.ts   "ORBIVA_ADMIN_SECRET: string;"
 check "demo-data-prefill-config"   packages/twenty-server/src/engine/core-modules/twenty-config/config-variables.ts   "IS_WORKSPACE_DEMO_DATA_PREFILL_ENABLED = true;"
 check "demo-data-prefill-optional"   packages/twenty-server/src/engine/core-modules/workspace/services/workspace.service.ts   "this.twentyConfigService.get('IS_WORKSPACE_DEMO_DATA_PREFILL_ENABLED')"
