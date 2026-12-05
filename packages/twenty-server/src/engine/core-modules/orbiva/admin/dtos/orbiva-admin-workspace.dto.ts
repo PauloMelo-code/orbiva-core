@@ -4,6 +4,7 @@ export type OrbivaAdminWorkspaceDto = {
   subdomain: string;
   customDomain: string | null;
   isCustomDomainEnabled: boolean;
+  isPublicInviteLinkEnabled: boolean;
   activationStatus: string;
   memberCount: number;
   createdAt: string;

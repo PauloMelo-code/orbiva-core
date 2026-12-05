@@ -5,26 +5,22 @@ import {
   InternalServerErrorException,
   Logger,
 } from '@nestjs/common';
-import { ModuleRef } from '@nestjs/core';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 
 import { isNonEmptyString } from '@sniptt/guards';
-import { randomBytes } from 'crypto';
-
-import { AppPath } from 'twenty-shared/types';
-import { getAppPath, isDefined } from 'twenty-shared/utils';
+import { isDefined } from 'twenty-shared/utils';
 import { WorkspaceActivationStatus } from 'twenty-shared/workspace';
 import { type DataSource, In, Not, type QueryRunner, Repository } from 'typeorm';
 import { v4 } from 'uuid';
 
 import { ApplicationService } from 'src/engine/core-modules/application/application.service';
-import { ResetPasswordService } from 'src/engine/core-modules/auth/services/reset-password.service';
 import { SubdomainManagerService } from 'src/engine/core-modules/domain/subdomain-manager/services/subdomain-manager.service';
 import { WorkspaceDomainsService } from 'src/engine/core-modules/domain/workspace-domains/services/workspace-domains.service';
 import { OnboardingService } from 'src/engine/core-modules/onboarding/onboarding.service';
 import { TwentyConfigService } from 'src/engine/core-modules/twenty-config/twenty-config.service';
 import { type CreateOrbivaWorkspaceInput } from 'src/engine/core-modules/orbiva/admin/dtos/create-orbiva-workspace.input';
 import { type OrbivaWorkspaceCreatedDto } from 'src/engine/core-modules/orbiva/admin/dtos/orbiva-workspace-created.dto';
+import { OrbivaAdminPasswordLinkService } from 'src/engine/core-modules/orbiva/admin/services/orbiva-admin-password-link.service';
 import { buildOrbivaNewUser } from 'src/engine/core-modules/orbiva/admin/utils/build-orbiva-new-user.util';
 import { getOrbivaDefaultUserLocale } from 'src/engine/core-modules/orbiva/admin/utils/get-orbiva-default-user-locale.util';
 import { saveUserToleratingConcurrentCreation } from 'src/engine/core-modules/orbiva/admin/utils/save-user-tolerating-concurrent-creation.util';
@@ -43,8 +39,6 @@ import { findFlatRoleTargetFromForeignKey } from 'src/engine/metadata-modules/fl
 import { RoleAssignmentWriteService } from 'src/engine/permissions/role-assignment/role-assignment-write.service';
 import { WorkspaceCacheService } from 'src/engine/workspace-cache/services/workspace-cache.service';
 import { STANDARD_ROLE } from 'src/engine/workspace-manager/twenty-standard-application/constants/standard-role.constant';
-
-export const PASSWORD_SETUP_LINK_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 const ACTIVATION_PENDING_STATUSES: string[] = [
   WorkspaceActivationStatus.PENDING_CREATION,
@@ -78,7 +72,7 @@ export class OrbivaAdminWorkspaceProvisioningService {
     private readonly twentyConfigService: TwentyConfigService,
     private readonly workspaceCacheService: WorkspaceCacheService,
     private readonly roleAssignmentWriteService: RoleAssignmentWriteService,
-    private readonly moduleRef: ModuleRef,
+    private readonly orbivaAdminPasswordLinkService: OrbivaAdminPasswordLinkService,
   ) {}
 
   async create(
@@ -155,7 +149,10 @@ export class OrbivaAdminWorkspaceProvisioningService {
       (isResumed && (await this.isOnlyOwnerOfThisPendingWorkspace(owner)));
 
     const passwordSetupUrl = canIssuePasswordLink
-      ? await this.buildPasswordSetupUrl(owner, workspace)
+      ? await this.orbivaAdminPasswordLinkService.buildPasswordSetupUrl(
+          owner,
+          workspace,
+        )
       : null;
 
     this.logger.log(`create-workspace ${workspace.id}`);
@@ -261,6 +258,8 @@ export class OrbivaAdminWorkspaceProvisioningService {
           workspaceCustomApplicationId,
           displayName,
           inviteHash: v4(),
+          // Client accounts are joined by invitation only, never through a public link.
+          isPublicInviteLinkEnabled: false,
           activationStatus: WorkspaceActivationStatus.PENDING_CREATION,
         }),
       );
@@ -467,33 +466,5 @@ export class OrbivaAdminWorkspaceProvisioningService {
 
       throw error;
     }
-  }
-
-  private async buildPasswordSetupUrl(
-    owner: UserEntity,
-    workspace: WorkspaceEntity,
-  ): Promise<string> {
-    // Same token format as ResetPasswordService.generatePasswordResetToken, longer expiry.
-    const passwordResetToken = randomBytes(32).toString('hex');
-
-    await this.moduleRef
-      .get(ResetPasswordService, { strict: false })
-      .rotatePasswordResetToken({
-        userId: owner.id,
-        resetToken: {
-          workspaceId: workspace.id,
-          passwordResetToken,
-          passwordResetTokenExpiresAt: new Date(
-            Date.now() + PASSWORD_SETUP_LINK_TTL_MS,
-          ),
-        },
-      });
-
-    return this.workspaceDomainsService
-      .buildWorkspaceURL({
-        workspace,
-        pathname: getAppPath(AppPath.ResetPassword, { passwordResetToken }),
-      })
-      .toString();
   }
 }

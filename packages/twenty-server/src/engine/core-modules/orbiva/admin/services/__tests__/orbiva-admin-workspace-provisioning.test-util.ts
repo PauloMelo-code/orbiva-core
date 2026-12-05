@@ -7,7 +7,9 @@ import { SubdomainManagerService } from 'src/engine/core-modules/domain/subdomai
 import { WorkspaceDomainsService } from 'src/engine/core-modules/domain/workspace-domains/services/workspace-domains.service';
 import { OnboardingService } from 'src/engine/core-modules/onboarding/onboarding.service';
 import { TwentyConfigService } from 'src/engine/core-modules/twenty-config/twenty-config.service';
+import { OrbivaAdminPasswordLinkService } from 'src/engine/core-modules/orbiva/admin/services/orbiva-admin-password-link.service';
 import { OrbivaAdminWorkspaceProvisioningService } from 'src/engine/core-modules/orbiva/admin/services/orbiva-admin-workspace-provisioning.service';
+import { OrbivaAdminWorkspaceQueryService } from 'src/engine/core-modules/orbiva/admin/services/orbiva-admin-workspace-query.service';
 import { UserWorkspaceEntity } from 'src/engine/core-modules/user-workspace/user-workspace.entity';
 import { UserWorkspaceService } from 'src/engine/core-modules/user-workspace/user-workspace.service';
 import { UserEntity } from 'src/engine/core-modules/user/user.entity';
@@ -148,6 +150,8 @@ export const setupProvisioningTest = () => {
     const testingModule = await Test.createTestingModule({
       providers: [
         OrbivaAdminWorkspaceProvisioningService,
+        OrbivaAdminPasswordLinkService,
+        { provide: OrbivaAdminWorkspaceQueryService, useValue: {} },
         { provide: getDataSourceToken(), useValue: dataSource },
         { provide: getRepositoryToken(UserEntity), useValue: userRepository },
         {

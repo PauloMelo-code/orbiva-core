@@ -25,6 +25,7 @@ import { SetOrbivaWorkspaceBrandInput } from 'src/engine/core-modules/orbiva/adm
 import { UpdateOrbivaWorkspaceInput } from 'src/engine/core-modules/orbiva/admin/dtos/update-orbiva-workspace.input';
 import { type OrbivaWorkspaceCreatedDto } from 'src/engine/core-modules/orbiva/admin/dtos/orbiva-workspace-created.dto';
 import { OrbivaAdminSecretGuard } from 'src/engine/core-modules/orbiva/admin/guards/orbiva-admin-secret.guard';
+import { OrbivaAdminPasswordLinkService } from 'src/engine/core-modules/orbiva/admin/services/orbiva-admin-password-link.service';
 import {
   OrbivaAdminWorkspaceAccessService,
   type OrbivaApiKeyCreatedDto,
@@ -57,6 +58,7 @@ export class OrbivaAdminController {
     private readonly orbivaAdminWorkspaceAccessService: OrbivaAdminWorkspaceAccessService,
     private readonly orbivaAdminWorkspaceSettingsService: OrbivaAdminWorkspaceSettingsService,
     private readonly orbivaAdminWorkspaceRoleService: OrbivaAdminWorkspaceRoleService,
+    private readonly orbivaAdminPasswordLinkService: OrbivaAdminPasswordLinkService,
     private readonly orbivaWorkspaceBrandService: OrbivaWorkspaceBrandService,
   ) {}
 
@@ -166,6 +168,17 @@ export class OrbivaAdminController {
       workspaceId,
       userId,
       input.roleUniversalIdentifier,
+    );
+  }
+
+  @Post('workspaces/:workspaceId/members/:userId/password-link')
+  async issuePasswordLink(
+    @Param('workspaceId', ParseUUIDPipe) workspaceId: string,
+    @Param('userId', ParseUUIDPipe) userId: string,
+  ): Promise<{ passwordSetupUrl: string }> {
+    return this.orbivaAdminPasswordLinkService.issueForMember(
+      workspaceId,
+      userId,
     );
   }
 }

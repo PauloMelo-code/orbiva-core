@@ -72,6 +72,7 @@ export class OrbivaAdminWorkspaceQueryService {
       subdomain: workspace.subdomain,
       customDomain: workspace.customDomain,
       isCustomDomainEnabled: workspace.isCustomDomainEnabled,
+      isPublicInviteLinkEnabled: workspace.isPublicInviteLinkEnabled,
       activationStatus: workspace.activationStatus,
       memberCount,
       createdAt: workspace.createdAt.toISOString(),

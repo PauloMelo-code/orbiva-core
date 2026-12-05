@@ -3,10 +3,8 @@ import { ConflictException } from '@nestjs/common';
 import { WorkspaceActivationStatus } from 'twenty-shared/workspace';
 import { In, Not } from 'typeorm';
 
-import {
-  type OrbivaAdminWorkspaceProvisioningService,
-  PASSWORD_SETUP_LINK_TTL_MS,
-} from 'src/engine/core-modules/orbiva/admin/services/orbiva-admin-workspace-provisioning.service';
+import { PASSWORD_SETUP_LINK_TTL_MS } from 'src/engine/core-modules/orbiva/admin/services/orbiva-admin-password-link.service';
+import { type OrbivaAdminWorkspaceProvisioningService } from 'src/engine/core-modules/orbiva/admin/services/orbiva-admin-workspace-provisioning.service';
 import {
   INPUT,
   buildUser,
@@ -111,6 +109,14 @@ describe('OrbivaAdminWorkspaceProvisioningService', () => {
     expect(subdomainManagerService.validateSubdomainOrThrow).toHaveBeenCalledWith(
       'acme',
     );
+  });
+
+  it('creates the workspace with the public invite link disabled', async () => {
+    await service.create(INPUT);
+
+    expect(savedEntity(WorkspaceEntity)).toMatchObject({
+      isPublicInviteLinkEnabled: false,
+    });
   });
 
   it('activates the workspace with the owner as the acting user', async () => {

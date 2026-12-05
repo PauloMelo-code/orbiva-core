@@ -10,6 +10,7 @@ import { WorkspaceDomainsModule } from 'src/engine/core-modules/domain/workspace
 import { OnboardingModule } from 'src/engine/core-modules/onboarding/onboarding.module';
 import { OrbivaAdminController } from 'src/engine/core-modules/orbiva/admin/orbiva-admin.controller';
 import { OrbivaAdminSecretGuard } from 'src/engine/core-modules/orbiva/admin/guards/orbiva-admin-secret.guard';
+import { OrbivaAdminPasswordLinkService } from 'src/engine/core-modules/orbiva/admin/services/orbiva-admin-password-link.service';
 import { OrbivaAdminWorkspaceAccessService } from 'src/engine/core-modules/orbiva/admin/services/orbiva-admin-workspace-access.service';
 import { OrbivaAdminWorkspaceProvisioningService } from 'src/engine/core-modules/orbiva/admin/services/orbiva-admin-workspace-provisioning.service';
 import { OrbivaAdminWorkspaceQueryService } from 'src/engine/core-modules/orbiva/admin/services/orbiva-admin-workspace-query.service';
@@ -52,6 +53,7 @@ import { WorkspaceCacheModule } from 'src/engine/workspace-cache/workspace-cache
     OrbivaAdminSecretGuard,
     OrbivaAdminWorkspaceQueryService,
     OrbivaAdminWorkspaceProvisioningService,
+    OrbivaAdminPasswordLinkService,
     OrbivaAdminWorkspaceAccessService,
     OrbivaAdminWorkspaceSettingsService,
     OrbivaAdminWorkspaceRoleService,
