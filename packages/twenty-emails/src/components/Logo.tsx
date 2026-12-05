@@ -12,7 +12,7 @@ type LogoProps = {
 export const Logo = ({ i18n }: LogoProps) => {
   return (
     <Img
-      src={`${process.env.SERVER_URL ?? ''}/images/icons/windows11/Square150x150Logo.scale-100.png`}
+      src={`${process.env.SERVER_URL ?? ''}/images/orbiva/app-icon-192.png`}
       alt={i18n._('Twenty logo')}
       width="40"
       height="40"

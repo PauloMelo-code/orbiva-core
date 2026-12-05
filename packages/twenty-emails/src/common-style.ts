@@ -54,7 +54,7 @@ export const canvasTheme = {
   },
   background: {
     colors: { highlight: grayScale.gray15 },
-    button: grayScale.gray60,
+    button: '#5B3DF0', // Orbiva: Violeta Órbita (white text 6.2:1)
     transparent: {
       medium: 'rgba(0, 0, 0, 0.08)',
       light: 'rgba(0, 0, 0, 0.04)',

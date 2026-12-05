@@ -8,6 +8,14 @@ const TEMPLATE = `<!doctype html>
 <html lang="en" translate="no" class="light">
   <head>
     <meta charset="UTF-8" />
+
+    <link
+      rel="icon"
+      type="image/x-icon"
+      href="/images/icons/android/android-launchericon-48-48.png"
+      data-rh="true"
+    />
+    <link rel="apple-touch-icon" href="/images/icons/ios/192.png" />
     <link rel="manifest" href="/manifest.json" crossorigin="use-credentials" />
     <meta name="theme-color" content="#000000" />
     <meta name="description" content="A modern open-source CRM" />
@@ -132,7 +140,22 @@ describe('applyOrbivaBrandToHtml', () => {
     expect(html).toContain('<meta name="twitter:card"');
   });
 
-  it('injects the accent style only when the workspace has a valid accent colour', () => {
+  it('points the favicon and the apple touch icon at the product icons', () => {
+    const html = applyOrbivaBrandToHtml(TEMPLATE, {
+      product: PRODUCT,
+      workspace: null,
+    });
+
+    expect(html).toMatch(
+      /<link\s+rel="icon"\s+type="image\/svg\+xml"\s+href="\/images\/orbiva\/favicon\.svg"\s+data-rh="true"\s*\/>/,
+    );
+    expect(html).toContain(
+      '<link rel="apple-touch-icon" href="/images/orbiva/app-icon-180.png" />',
+    );
+    expect(html).not.toContain('/images/icons/');
+  });
+
+  it('uses the workspace accent colour, and the product violet when it has none or a bad one', () => {
     const withColour = applyOrbivaBrandToHtml(TEMPLATE, {
       product: PRODUCT,
       workspace: {
@@ -158,18 +181,20 @@ describe('applyOrbivaBrandToHtml', () => {
     expect(withColour).toMatch(
       /<style id="orbiva-workspace-accent">\.light\{[^<]*--t-color-blue:#aa00ff;[^<]*\}<\/style>[\s\S]*<\/head>/,
     );
-    expect(withoutColour).not.toContain('orbiva-workspace-accent');
-    expect(withInvalidColour).not.toContain('orbiva-workspace-accent');
+    expect(withColour).not.toContain('#5b3df0');
+    expect(withoutColour).toContain('--t-color-blue:#5b3df0;');
+    expect(withInvalidColour).toContain('--t-color-blue:#5b3df0;');
     expect(withInvalidColour).not.toContain('alert(1)');
   });
 
-  it('injects no accent style when workspace is null', () => {
+  it('uses the product violet when no workspace is resolved', () => {
     const html = applyOrbivaBrandToHtml(TEMPLATE, {
       product: PRODUCT,
       workspace: null,
     });
 
-    expect(html).not.toContain('<style');
+    expect(html.match(/<style id="orbiva-workspace-accent">/g)).toHaveLength(1);
+    expect(html).toContain('--t-color-blue:#5b3df0;');
     expect(getBrandJson(html).productName).toBe('Ótica CRM');
   });
 

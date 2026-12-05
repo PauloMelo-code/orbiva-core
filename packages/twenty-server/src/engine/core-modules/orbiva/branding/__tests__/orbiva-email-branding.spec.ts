@@ -54,8 +54,9 @@ describe('e-mail branding', () => {
     const html = await renderInvite();
 
     expect(html).toContain(
-      'https://crm.agency.test/images/icons/windows11/Square150x150Logo.scale-100.png',
+      'https://crm.agency.test/images/orbiva/app-icon-192.png',
     );
+    expect(html).not.toContain('/images/icons/');
     expect(html).toContain('Ótica CRM');
     expect(html).toContain('href="https://github.com/agency/orbiva-core"');
     expect(html).toContain('Source code');
@@ -94,6 +95,13 @@ describe('e-mail branding', () => {
     );
 
     expect(html).not.toContain('twentyhq.github.io');
-    expect(html).toContain('/images/icons/android/android-launchericon-192-192.png');
+    expect(html).toContain('/images/orbiva/app-icon-192.png');
+    expect(html).not.toContain('/images/icons/');
+  });
+
+  it('paints the call-to-action button in the product violet', async () => {
+    const html = await renderInvite();
+
+    expect(html).toMatch(/background:\s*#5B3DF0/i);
   });
 });

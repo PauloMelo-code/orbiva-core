@@ -24,14 +24,20 @@ describe('buildOrbivaWebManifest', () => {
     });
   });
 
-  it('anchors relative urls to the root, since the copy is served from a sub-path', () => {
-    const manifest = buildOrbivaWebManifest(TEMPLATE, 'Ótica CRM');
+  it('anchors a relative start url to the root, since the copy is served from a sub-path', () => {
+    expect(buildOrbivaWebManifest(TEMPLATE, 'Ótica CRM')?.start_url).toBe('/');
+  });
 
-    expect(manifest?.start_url).toBe('/');
-    expect(manifest?.icons).toEqual([
-      { src: '/images/icons/android/android-launchericon-192-192.png', sizes: '192x192' },
-      { src: '/images/icons/ios/512.png', sizes: '512x512' },
-      { src: 'https://cdn.example.com/1024.png', sizes: '1024x1024', purpose: 'maskable' },
+  it('replaces the upstream icons with the product icons', () => {
+    expect(buildOrbivaWebManifest(TEMPLATE, 'Ótica CRM')?.icons).toEqual([
+      { src: '/images/orbiva/app-icon-192.png', sizes: '192x192', type: 'image/png' },
+      { src: '/images/orbiva/app-icon-512.png', sizes: '512x512', type: 'image/png' },
+      {
+        src: '/images/orbiva/app-icon-512.png',
+        sizes: '512x512',
+        type: 'image/png',
+        purpose: 'maskable',
+      },
     ]);
   });
 

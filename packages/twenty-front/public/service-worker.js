@@ -51,7 +51,7 @@ self.addEventListener('push', (event) => {
             body,
             tag,
             renotify,
-            icon: '/images/icons/android/android-launchericon-192-192.png',
+            icon: '/images/orbiva/app-icon-192.png',
             data: { url, messageCount },
           },
         );

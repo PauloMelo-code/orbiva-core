@@ -55,20 +55,20 @@ describe('OrbivaHtmlBrandService', () => {
     expect(html).toContain('<style id="orbiva-workspace-accent">');
   });
 
-  it('serves the default theme when no workspace is resolved', async () => {
+  it('serves the product accent when no workspace is resolved', async () => {
     const html = await service.apply(TEMPLATE, undefined);
 
     expect(html).toContain('<title>Ótica CRM</title>');
-    expect(html).not.toContain('<style');
+    expect(html).toContain('--t-color-blue:#5b3df0;');
   });
 
-  it('still serves the page with the default theme when the brand cannot be read', async () => {
+  it('still serves the page with the product accent when the brand cannot be read', async () => {
     workspaceBrandService.get.mockRejectedValue(new Error('db down'));
 
     const html = await service.apply(TEMPLATE, WORKSPACE);
 
     expect(html).toContain('<script id="orbiva-brand" type="application/json">');
-    expect(html).not.toContain('<style');
+    expect(html).toContain('--t-color-blue:#5b3df0;');
   });
 
   it('points the manifest link at the branded manifest when it is available', async () => {

@@ -35,12 +35,13 @@ check "server-i18n-rebrand-locales"   packages/twenty-server/src/engine/core-mod
 check "front-i18n-rebrand"   packages/twenty-front/src/utils/i18n/dynamicActivate.ts   "rebrandMessages(messages, getOrbivaBrand().productName)"
 check "front-default-title"   packages/twenty-front/src/utils/title-utils.ts   "return getOrbivaBrand().productName;"
 # Transactional e-mails.
-check "email-logo-local"   packages/twenty-emails/src/components/Logo.tsx   'process.env.SERVER_URL ?? '"''"'}/images/icons/windows11/'
+check "email-logo-local"   packages/twenty-emails/src/components/Logo.tsx   '/images/orbiva/app-icon-192.png'
 check "email-footer"   packages/twenty-emails/src/components/BaseEmail.tsx   "<OrbivaFooter i18n={i18nInstance} />"
 if grep -qF "WhatIsTwenty" packages/twenty-emails/src/emails/send-invite-link.email.tsx; then
   echo "MISSING PATCH: email-invite-no-pitch (send-invite-link.email.tsx uses WhatIsTwenty again)"; fail=1
 fi
-check "email-default-workspace-logo"   packages/twenty-emails/src/constants/DefaultWorkspaceLogo.ts   "/images/icons/android/android-launchericon-192-192.png"
+check "email-default-workspace-logo"   packages/twenty-emails/src/constants/DefaultWorkspaceLogo.ts   "/images/orbiva/app-icon-192.png"
+check "email-button-colour"   packages/twenty-emails/src/common-style.ts   "button: '#5B3DF0',"
 for f in \
   packages/twenty-server/src/engine/core-modules/admin-panel/services/admin-panel-server-admin.service.ts \
   packages/twenty-server/src/engine/core-modules/approved-access-domain/services/approved-access-domain.service.ts \
@@ -59,7 +60,16 @@ check "open-api-title"   packages/twenty-server/src/engine/core-modules/open-api
 check "nav-source-code"   packages/twenty-front/src/modules/settings/hooks/useSettingsNavigationItems.tsx   'getOrbivaSourceCodeNavigationItem(t`Source code`),'
 check "nav-community-hidden"   packages/twenty-front/src/modules/settings/hooks/useSettingsNavigationItems.tsx   "isHidden: true,"
 check "nav-docs-hidden"   packages/twenty-front/src/modules/settings/hooks/useSettingsNavigationItems.tsx   "isHidden: getDocumentationUrl({}) === '',"
-check "front-default-workspace-logo"   packages/twenty-front/src/modules/ui/navigation/navigation-drawer/constants/DefaultWorkspaceLogo.ts   "'/images/icons/android/android-launchericon-192-192.png'"
+check "front-default-workspace-logo"   packages/twenty-front/src/modules/ui/navigation/navigation-drawer/constants/DefaultWorkspaceLogo.ts   "'/images/orbiva/app-icon-192.png'"
+# Product icons (files in packages/twenty-front/public/images/orbiva/).
+check "sign-in-default-logo"   packages/twenty-front/src/modules/auth/components/Logo.tsx   '/images/orbiva/app-icon-192.png'
+check "push-notification-icon"   packages/twenty-front/public/service-worker.js   "icon: '/images/orbiva/app-icon-192.png',"
+check "test-notification-icon"   packages/twenty-front/src/modules/settings/experience/hooks/useSendBrowserTestNotification.tsx   "icon: '/images/orbiva/app-icon-192.png',"
+# Asset replaced in place: the onboarding and app-connection screens show it as the product logo.
+check "onboarding-logo-asset"   packages/twenty-front/public/images/integrations/twenty-logo.svg   'M51.7 28.53A20 20 0 1 1 35.47 12.3'
+for f in favicon.svg app-icon-180.png app-icon-192.png app-icon-512.png; do
+  [ -f "packages/twenty-front/public/images/orbiva/$f" ] || { echo "MISSING PATCH: product-icon (images/orbiva/$f)"; fail=1; }
+done
 check "login-footer-links"   packages/twenty-front/src/modules/auth/sign-in-up/components/FooterNote.tsx   "<OrbivaFooterNote onBypass="
 check "docs-url-branded"   packages/twenty-front/src/modules/support/utils/getDocumentationUrl.ts   "return getOrbivaLinkUrl('docs', null) ?? '';"
 check "frontend-503-text"   packages/twenty-server/src/engine/core-modules/frontend/frontend.service.ts   ".send(this.orbivaHtmlBrandService.getUnavailableText());"
