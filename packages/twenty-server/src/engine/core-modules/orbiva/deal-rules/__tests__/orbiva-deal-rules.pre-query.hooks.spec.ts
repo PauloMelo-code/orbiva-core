@@ -2,6 +2,10 @@ import { WORKSPACE_QUERY_HOOK_METADATA } from 'src/engine/api/graphql/workspace-
 import { type WorkspaceAuthContext } from 'src/engine/core-modules/auth/types/workspace-auth-context.type';
 import { type OrbivaDealRulesService } from 'src/engine/core-modules/orbiva/deal-rules/orbiva-deal-rules.service';
 import {
+  OrbivaDealRuleRecordCreateManyPreQueryHook,
+  OrbivaDealRuleRecordCreateOnePreQueryHook,
+  OrbivaDealRuleRecordUpdateManyPreQueryHook,
+  OrbivaDealRuleRecordUpdateOnePreQueryHook,
   OrbivaDealRulesCreateManyPreQueryHook,
   OrbivaDealRulesCreateOnePreQueryHook,
   OrbivaDealRulesUpdateManyPreQueryHook,
@@ -28,6 +32,10 @@ describe('Orbiva deal rules pre-query hooks', () => {
     [OrbivaDealRulesCreateManyPreQueryHook, 'opportunity.createMany'],
     [OrbivaDealRulesUpdateOnePreQueryHook, 'opportunity.updateOne'],
     [OrbivaDealRulesUpdateManyPreQueryHook, 'opportunity.updateMany'],
+    [OrbivaDealRuleRecordCreateOnePreQueryHook, 'dealRule.createOne'],
+    [OrbivaDealRuleRecordCreateManyPreQueryHook, 'dealRule.createMany'],
+    [OrbivaDealRuleRecordUpdateOnePreQueryHook, 'dealRule.updateOne'],
+    [OrbivaDealRuleRecordUpdateManyPreQueryHook, 'dealRule.updateMany'],
   ])('%p is registered as a pre-hook on %s', (hook, key) => {
     expect(Reflect.getMetadata(WORKSPACE_QUERY_HOOK_METADATA, hook)).toEqual(
       expect.objectContaining({ key, type: 'PRE_HOOK' }),
@@ -46,6 +54,7 @@ describe('Orbiva deal rules pre-query hooks', () => {
     ).resolves.toBe(payload);
     expect(dealRules.assertCreate).toHaveBeenCalledWith(
       WORKSPACE_ID,
+      'opportunity',
       [payload.data],
       true,
     );
@@ -63,6 +72,7 @@ describe('Orbiva deal rules pre-query hooks', () => {
     ).resolves.toBe(payload);
     expect(dealRules.assertCreate).toHaveBeenCalledWith(
       WORKSPACE_ID,
+      'opportunity',
       payload.data,
       false,
     );
@@ -80,6 +90,7 @@ describe('Orbiva deal rules pre-query hooks', () => {
     ).resolves.toBe(payload);
     expect(dealRules.assertUpdateOne).toHaveBeenCalledWith(
       WORKSPACE_ID,
+      'opportunity',
       'record-1',
       payload.data,
     );
@@ -97,7 +108,24 @@ describe('Orbiva deal rules pre-query hooks', () => {
     ).resolves.toBe(payload);
     expect(dealRules.assertUpdateMany).toHaveBeenCalledWith(
       WORKSPACE_ID,
+      'opportunity',
       payload.filter,
+      payload.data,
+    );
+  });
+
+  it('a rule record hook passes its object name on', async () => {
+    const payload = { id: 'rule-1', data: { isActive: false } };
+
+    await new OrbivaDealRuleRecordUpdateOnePreQueryHook(service).execute(
+      authContext,
+      'dealRule',
+      payload,
+    );
+    expect(dealRules.assertUpdateOne).toHaveBeenCalledWith(
+      WORKSPACE_ID,
+      'dealRule',
+      'rule-1',
       payload.data,
     );
   });

@@ -13,6 +13,7 @@ import { OrbivaDealRulesService } from 'src/engine/core-modules/orbiva/deal-rule
 // Pre-query hooks run in the common query runner before any SQL, for every origin of the write
 // (GraphQL, REST and batch, workflows, apps, MCP/AI tools, CSV import, bulk edit, kanban).
 // They throw to refuse the write; otherwise the payload goes on unchanged.
+// On `opportunity` they apply the deal rules; on `dealRule` they refuse a malformed rule record.
 
 @WorkspaceQueryHook('opportunity.createOne')
 export class OrbivaDealRulesCreateOnePreQueryHook implements WorkspacePreQueryHookInstance {
@@ -20,11 +21,12 @@ export class OrbivaDealRulesCreateOnePreQueryHook implements WorkspacePreQueryHo
 
   async execute(
     authContext: WorkspaceAuthContext,
-    _objectName: string,
+    objectName: string,
     payload: CreateOneResolverArgs,
   ): Promise<CreateOneResolverArgs> {
     await this.dealRules.assertCreate(
       authContext.workspace.id,
+      objectName,
       [payload.data],
       payload.upsert === true,
     );
@@ -39,11 +41,12 @@ export class OrbivaDealRulesCreateManyPreQueryHook implements WorkspacePreQueryH
 
   async execute(
     authContext: WorkspaceAuthContext,
-    _objectName: string,
+    objectName: string,
     payload: CreateManyResolverArgs,
   ): Promise<CreateManyResolverArgs> {
     await this.dealRules.assertCreate(
       authContext.workspace.id,
+      objectName,
       payload.data,
       payload.upsert === true,
     );
@@ -58,11 +61,12 @@ export class OrbivaDealRulesUpdateOnePreQueryHook implements WorkspacePreQueryHo
 
   async execute(
     authContext: WorkspaceAuthContext,
-    _objectName: string,
+    objectName: string,
     payload: UpdateOneResolverArgs,
   ): Promise<UpdateOneResolverArgs> {
     await this.dealRules.assertUpdateOne(
       authContext.workspace.id,
+      objectName,
       payload.id,
       payload.data,
     );
@@ -77,11 +81,12 @@ export class OrbivaDealRulesUpdateManyPreQueryHook implements WorkspacePreQueryH
 
   async execute(
     authContext: WorkspaceAuthContext,
-    _objectName: string,
+    objectName: string,
     payload: UpdateManyResolverArgs,
   ): Promise<UpdateManyResolverArgs> {
     await this.dealRules.assertUpdateMany(
       authContext.workspace.id,
+      objectName,
       payload.filter,
       payload.data,
     );
@@ -89,3 +94,16 @@ export class OrbivaDealRulesUpdateManyPreQueryHook implements WorkspacePreQueryH
     return payload;
   }
 }
+
+// Same handling, registered on the rule records of the orbiva-base app.
+@WorkspaceQueryHook('dealRule.createOne')
+export class OrbivaDealRuleRecordCreateOnePreQueryHook extends OrbivaDealRulesCreateOnePreQueryHook {}
+
+@WorkspaceQueryHook('dealRule.createMany')
+export class OrbivaDealRuleRecordCreateManyPreQueryHook extends OrbivaDealRulesCreateManyPreQueryHook {}
+
+@WorkspaceQueryHook('dealRule.updateOne')
+export class OrbivaDealRuleRecordUpdateOnePreQueryHook extends OrbivaDealRulesUpdateOnePreQueryHook {}
+
+@WorkspaceQueryHook('dealRule.updateMany')
+export class OrbivaDealRuleRecordUpdateManyPreQueryHook extends OrbivaDealRulesUpdateManyPreQueryHook {}

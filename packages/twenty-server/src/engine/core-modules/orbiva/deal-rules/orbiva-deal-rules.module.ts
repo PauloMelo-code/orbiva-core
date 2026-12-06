@@ -2,6 +2,10 @@ import { Module } from '@nestjs/common';
 
 import { OrbivaDealRulesService } from 'src/engine/core-modules/orbiva/deal-rules/orbiva-deal-rules.service';
 import {
+  OrbivaDealRuleRecordCreateManyPreQueryHook,
+  OrbivaDealRuleRecordCreateOnePreQueryHook,
+  OrbivaDealRuleRecordUpdateManyPreQueryHook,
+  OrbivaDealRuleRecordUpdateOnePreQueryHook,
   OrbivaDealRulesCreateManyPreQueryHook,
   OrbivaDealRulesCreateOnePreQueryHook,
   OrbivaDealRulesUpdateManyPreQueryHook,
@@ -18,6 +22,10 @@ import { WorkspaceCacheModule } from 'src/engine/workspace-cache/workspace-cache
     OrbivaDealRulesCreateManyPreQueryHook,
     OrbivaDealRulesUpdateOnePreQueryHook,
     OrbivaDealRulesUpdateManyPreQueryHook,
+    OrbivaDealRuleRecordCreateOnePreQueryHook,
+    OrbivaDealRuleRecordCreateManyPreQueryHook,
+    OrbivaDealRuleRecordUpdateOnePreQueryHook,
+    OrbivaDealRuleRecordUpdateManyPreQueryHook,
   ],
 })
 export class OrbivaDealRulesModule {}

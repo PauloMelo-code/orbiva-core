@@ -1,6 +1,6 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 
-import { FieldMetadataType } from 'twenty-shared/types';
+import { FieldMetadataType, RelationType } from 'twenty-shared/types';
 import { isDefined } from 'twenty-shared/utils';
 import { In } from 'typeorm';
 
@@ -11,23 +11,39 @@ import {
   CommonQueryRunnerExceptionCode,
 } from 'src/engine/api/common/common-query-runners/errors/common-query-runner.exception';
 import { CommonQueryParser } from 'src/engine/api/common/common-query-parsers/common-query.parser';
+import { type FlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/types/flat-entity-maps.type';
 import { findFlatEntityByIdInFlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/utils/find-flat-entity-by-id-in-flat-entity-maps.util';
+import { type FlatFieldMetadata } from 'src/engine/metadata-modules/flat-field-metadata/types/flat-field-metadata.type';
+import { type FlatObjectMetadata } from 'src/engine/metadata-modules/flat-object-metadata/types/flat-object-metadata.type';
 import { getFlatFieldsFromFlatObjectMetadata } from 'src/engine/metadata-modules/flat-object-metadata/utils/get-flat-fields-for-flat-object-metadata.util';
 import {
   DEAL_STATUS_FIELD_NAME,
+  type DealFieldInfo,
   type DealRecord,
+  type DealRule,
+  type DealSchema,
+  dealRuleCodeOf,
+  effectiveDealRuleRecords,
   evaluateDealRules,
+  parseDealRule,
+  requireApplies,
 } from 'src/engine/core-modules/orbiva/deal-rules/deal-rules.evaluator';
 import { buildSystemAuthContext } from 'src/engine/twenty-orm/utils/build-system-auth-context.util';
 import { WorkspaceOrmManager } from 'src/engine/twenty-orm/workspace-orm.manager';
 import { WorkspaceCacheService } from 'src/engine/workspace-cache/services/workspace-cache.service';
 
-const OBJECT_NAME = 'opportunity';
+const OPPORTUNITY = 'opportunity';
+const DEAL_RULE_OBJECT_NAME = 'dealRule';
 const MAX_LISTED_REFUSALS = 3;
 
-type OpportunityMetadata = {
-  stageFieldNames: string[];
-  buildQueryParser: () => CommonQueryParser;
+type Repository = ReturnType<
+  WorkspaceOrmManager['getRepositoryWithoutPermissionChecks']
+>;
+
+type WorkspaceDealMetadata = {
+  schema: DealSchema;
+  hasDealRuleObject: boolean;
+  buildQueryParser: (objectName: string) => CommonQueryParser;
 };
 
 type PendingWrite = {
@@ -42,24 +58,28 @@ const isPlainObject = (value: unknown): value is DealRecord =>
   !Array.isArray(value) &&
   !(value instanceof Date);
 
-// The relation can be written as `lostReasonId` or as a nested connect/disconnect.
-const normalizeIncomingData = (data: DealRecord): DealRecord => {
-  if (!isPlainObject(data.lostReason)) {
-    return data;
-  }
+const isNestedRelationWrite = (value: unknown): value is DealRecord =>
+  isPlainObject(value) && ('connect' in value || 'disconnect' in value);
 
-  const { lostReason, ...rest } = data;
-  const connectWhere = (
-    lostReason.connect as { where?: DealRecord } | undefined
-  )?.where;
+// A relation can be written as `<name>Id` or as a nested connect/disconnect.
+const normalizeIncomingData = (data: DealRecord): DealRecord =>
+  Object.fromEntries(
+    Object.entries(data).map(([key, value]) => {
+      if (!isNestedRelationWrite(value)) {
+        return [key, value];
+      }
 
-  // ponytail: connect by a unique field other than id resolves to null, so LOST is refused
-  // (fail closed). lostReason has no other unique field today.
-  return {
-    ...rest,
-    lostReasonId: typeof connectWhere?.id === 'string' ? connectWhere.id : null,
-  };
-};
+      const connectWhere = (value.connect as { where?: DealRecord } | undefined)
+        ?.where;
+
+      // ponytail: connect by a unique field other than id resolves to null, so a rule that needs
+      // the relation refuses (fail closed). lostReason has no other unique field today.
+      return [
+        `${key}Id`,
+        typeof connectWhere?.id === 'string' ? connectWhere.id : null,
+      ];
+    }),
+  );
 
 // Composite fields (closedAmount) may be written partially: keep the parts not sent.
 export const mergeDealRecord = (
@@ -93,6 +113,79 @@ export const todayInSaoPaulo = (now: Date = new Date()): string =>
     day: '2-digit',
   }).format(now);
 
+// What a rule may reference: every field read on the record by its name, plus the many-to-one
+// relations, read by their join column `<name>Id`. One-to-many and morph relations are left out.
+const buildDealSchema = (
+  fields: FlatFieldMetadata[],
+  flatObjectMetadataMaps: FlatEntityMaps<FlatObjectMetadata>,
+  flatFieldMetadataMaps: FlatEntityMaps<FlatFieldMetadata>,
+): DealSchema => {
+  const infoOf = (field: FlatFieldMetadata): DealFieldInfo | null => {
+    if (field.type === FieldMetadataType.MORPH_RELATION) {
+      return null;
+    }
+    if (field.type !== FieldMetadataType.RELATION) {
+      return { label: field.label, key: field.name, activeRecordObject: null };
+    }
+    if (
+      (field.settings as { relationType?: string } | null)?.relationType !==
+      RelationType.MANY_TO_ONE
+    ) {
+      return null;
+    }
+
+    const target = findFlatEntityByIdInFlatEntityMaps({
+      flatEntityId: field.relationTargetObjectMetadataId ?? '',
+      flatEntityMaps: flatObjectMetadataMaps,
+    });
+    const targetHasIsActive =
+      isDefined(target) &&
+      getFlatFieldsFromFlatObjectMetadata(target, flatFieldMetadataMaps).some(
+        (targetField) => targetField.name === 'isActive',
+      );
+
+    return {
+      label: field.label,
+      key: `${field.name}Id`,
+      activeRecordObject: targetHasIsActive ? target.nameSingular : null,
+    };
+  };
+
+  return {
+    fields: new Map(
+      fields.flatMap((field) => {
+        const info = infoOf(field);
+
+        return info === null ? [] : [[field.name, info] as const];
+      }),
+    ),
+    stageFieldNames: fields
+      .filter(
+        (field) =>
+          field.type === FieldMetadataType.SELECT &&
+          (field.name === 'stage' || field.name.endsWith('Stage')),
+      )
+      .map((field) => field.name),
+  };
+};
+
+// A rule record is checked when it is saved; an inactive one is not, so a broken rule can always
+// be switched off.
+const ruleRecordErrors = (record: DealRecord, schema: DealSchema): string[] => {
+  if (record.isActive === false) {
+    return [];
+  }
+
+  const parsed = parseDealRule(record, schema);
+  const code = dealRuleCodeOf(record);
+
+  if (!('error' in parsed)) {
+    return [];
+  }
+
+  return [code === '' ? parsed.error : `${code}: ${parsed.error}`];
+};
+
 // Known limits of a pre-query hook (accepted for this proof):
 // - It reads the current records before the write and outside its transaction, so two
 //   concurrent writes on the same record can both pass and race.
@@ -102,6 +195,8 @@ export const todayInSaoPaulo = (now: Date = new Date()): string =>
 //   caller cannot write but that breaks a rule still refuses the whole request.
 @Injectable()
 export class OrbivaDealRulesService {
+  private readonly logger = new Logger(OrbivaDealRulesService.name);
+
   constructor(
     private readonly workspaceOrmManager: WorkspaceOrmManager,
     private readonly workspaceCacheService: WorkspaceCacheService,
@@ -109,10 +204,11 @@ export class OrbivaDealRulesService {
 
   async assertCreate(
     workspaceId: string,
+    objectName: string,
     rows: DealRecord[],
     upsert: boolean,
   ): Promise<void> {
-    await this.assertWrites(workspaceId, async (repository) => {
+    await this.assertWrites(workspaceId, objectName, async (repository) => {
       const ids = upsert
         ? rows.map((row) => row.id).filter((id) => typeof id === 'string')
         : [];
@@ -136,10 +232,11 @@ export class OrbivaDealRulesService {
 
   async assertUpdateOne(
     workspaceId: string,
+    objectName: string,
     id: string,
     data: DealRecord,
   ): Promise<void> {
-    await this.assertWrites(workspaceId, async (repository) => {
+    await this.assertWrites(workspaceId, objectName, async (repository) => {
       const before = await repository.findOne({ where: { id } });
 
       // A missing record is reported by the query runner itself.
@@ -149,32 +246,41 @@ export class OrbivaDealRulesService {
 
   async assertUpdateMany(
     workspaceId: string,
+    objectName: string,
     filter: Partial<ObjectRecordFilter>,
     data: DealRecord,
   ): Promise<void> {
-    await this.assertWrites(workspaceId, async (repository, metadata) => {
-      const queryBuilder = repository.createQueryBuilder(OBJECT_NAME);
+    await this.assertWrites(
+      workspaceId,
+      objectName,
+      async (repository, metadata) => {
+        const queryBuilder = repository.createQueryBuilder(objectName);
 
-      metadata.buildQueryParser().applyFilterToBuilder({
-        queryBuilder,
-        objectNameSingular: OBJECT_NAME,
-        recordFilter: filter,
-      });
+        metadata.buildQueryParser(objectName).applyFilterToBuilder({
+          queryBuilder,
+          objectNameSingular: objectName,
+          recordFilter: filter,
+        });
 
-      const records = (await queryBuilder.getMany()) as DealRecord[];
+        const records = (await queryBuilder.getMany()) as DealRecord[];
 
-      return records.map((before) => ({
-        label: String(before.name ?? before.id),
-        before,
-        data,
-      }));
-    });
+        return records.map((before) => ({
+          // A rule refusal already starts with the rule code.
+          label:
+            objectName === DEAL_RULE_OBJECT_NAME
+              ? ''
+              : String(before.name ?? before.id),
+          before,
+          data,
+        }));
+      },
+    );
   }
 
   // Null when the workspace has no deal status field (orbiva-base not installed): no-op.
-  private async loadOpportunityMetadata(
+  private async loadMetadata(
     workspaceId: string,
-  ): Promise<OpportunityMetadata | null> {
+  ): Promise<WorkspaceDealMetadata | null> {
     const { objectIdByName, flatObjectMetadataMaps, flatFieldMetadataMaps } =
       await this.workspaceCacheService.getOrRecompute(workspaceId, [
         'objectIdByName',
@@ -182,17 +288,19 @@ export class OrbivaDealRulesService {
         'flatFieldMetadataMaps',
       ]);
 
-    const flatObjectMetadata = findFlatEntityByIdInFlatEntityMaps({
-      flatEntityId: objectIdByName[OBJECT_NAME],
-      flatEntityMaps: flatObjectMetadataMaps,
-    });
+    const objectOf = (objectName: string) =>
+      findFlatEntityByIdInFlatEntityMaps({
+        flatEntityId: objectIdByName[objectName],
+        flatEntityMaps: flatObjectMetadataMaps,
+      });
+    const opportunity = objectOf(OPPORTUNITY);
 
-    if (!isDefined(flatObjectMetadata)) {
+    if (!isDefined(opportunity)) {
       return null;
     }
 
     const fields = getFlatFieldsFromFlatObjectMetadata(
-      flatObjectMetadata,
+      opportunity,
       flatFieldMetadataMaps,
     );
 
@@ -201,16 +309,15 @@ export class OrbivaDealRulesService {
     }
 
     return {
-      stageFieldNames: fields
-        .filter(
-          (field) =>
-            field.type === FieldMetadataType.SELECT &&
-            (field.name === 'stage' || field.name.endsWith('Stage')),
-        )
-        .map((field) => field.name),
-      buildQueryParser: () =>
+      schema: buildDealSchema(
+        fields,
+        flatObjectMetadataMaps,
+        flatFieldMetadataMaps,
+      ),
+      hasDealRuleObject: isDefined(objectOf(DEAL_RULE_OBJECT_NAME)),
+      buildQueryParser: (objectName) =>
         new CommonQueryParser({
-          flatObjectMetadata,
+          flatObjectMetadata: objectOf(objectName) as FlatObjectMetadata,
           flatObjectMetadataMaps,
           flatFieldMetadataMaps,
         }),
@@ -219,42 +326,37 @@ export class OrbivaDealRulesService {
 
   private async assertWrites(
     workspaceId: string,
+    objectName: string,
     loadPendingWrites: (
-      repository: ReturnType<
-        WorkspaceOrmManager['getRepositoryWithoutPermissionChecks']
-      >,
-      metadata: OpportunityMetadata,
+      repository: Repository,
+      metadata: WorkspaceDealMetadata,
     ) => Promise<PendingWrite[]>,
   ): Promise<void> {
-    const metadata = await this.loadOpportunityMetadata(workspaceId);
+    const metadata = await this.loadMetadata(workspaceId);
 
     if (metadata === null) {
       return;
     }
 
-    const today = todayInSaoPaulo();
+    const isRuleWrite = objectName === DEAL_RULE_OBJECT_NAME;
 
     const refusals = await this.workspaceOrmManager.executeInWorkspaceContext(
       async () => {
         const writes = await loadPendingWrites(
           this.workspaceOrmManager.getRepositoryWithoutPermissionChecks(
-            OBJECT_NAME,
+            objectName,
           ),
           metadata,
         );
         const afters = writes.map(({ before, data }) =>
           mergeDealRecord(before, data),
         );
-        const activeLostReasonIds = await this.findActiveLostReasonIds(afters);
+        const messages = isRuleWrite
+          ? afters.map((after) => ruleRecordErrors(after, metadata.schema))
+          : await this.evaluateDeals(workspaceId, metadata, writes, afters);
 
-        return writes.flatMap(({ label, before }, index) =>
-          evaluateDealRules({
-            before,
-            after: afters[index],
-            today,
-            stageFieldNames: metadata.stageFieldNames,
-            activeLostReasonIds,
-          }).map(({ message }) =>
+        return writes.flatMap(({ label }, index) =>
+          messages[index].map((message) =>
             label === '' ? message : `${label}: ${message}`,
           ),
         );
@@ -263,38 +365,113 @@ export class OrbivaDealRulesService {
     );
 
     if (refusals.length > 0) {
-      throwRefusal(refusals);
+      throwRefusal(
+        isRuleWrite
+          ? 'Regra de negócio inválida.'
+          : 'Operação recusada pelas regras de negócio.',
+        refusals,
+      );
     }
   }
 
-  private async findActiveLostReasonIds(
+  private async evaluateDeals(
+    workspaceId: string,
+    metadata: WorkspaceDealMetadata,
+    writes: PendingWrite[],
     afters: DealRecord[],
-  ): Promise<Set<string>> {
-    const ids = [
-      ...new Set(
-        afters
-          .filter((after) => after[DEAL_STATUS_FIELD_NAME] === 'LOST')
-          .map((after) => after.lostReasonId)
-          .filter((id): id is string => typeof id === 'string'),
-      ),
-    ];
+  ): Promise<string[][]> {
+    const rules = await this.loadRules(workspaceId, metadata);
+    const activeIds = await this.findActiveIds(rules, afters, metadata.schema);
+    const today = todayInSaoPaulo();
 
-    if (ids.length === 0) {
-      return new Set();
+    return writes.map(({ before }, index) =>
+      evaluateDealRules({
+        rules,
+        before,
+        after: afters[index],
+        today,
+        activeIds,
+      }).map(({ message }) => message),
+    );
+  }
+
+  private async loadRules(
+    workspaceId: string,
+    metadata: WorkspaceDealMetadata,
+  ): Promise<DealRule[]> {
+    // ponytail: one extra query per opportunity write; cache the records per workspace if it
+    // shows in profiles.
+    const records = metadata.hasDealRuleObject
+      ? ((await this.workspaceOrmManager
+          .getRepositoryWithoutPermissionChecks(DEAL_RULE_OBJECT_NAME)
+          .find()) as DealRecord[])
+      : [];
+
+    return effectiveDealRuleRecords(records).flatMap((record) => {
+      const parsed = parseDealRule(record, metadata.schema);
+
+      if ('error' in parsed) {
+        this.logger.warn(
+          `Skipping malformed deal rule "${dealRuleCodeOf(record)}" of workspace ${workspaceId}: ${parsed.error}`,
+        );
+
+        return [];
+      }
+
+      return [parsed.rule];
+    });
+  }
+
+  // One query per relation used by an `activeRecord` check of a rule that applies.
+  private async findActiveIds(
+    rules: DealRule[],
+    afters: DealRecord[],
+    schema: DealSchema,
+  ): Promise<Map<string, Set<string>>> {
+    const wanted = new Map<string, Set<string>>();
+
+    for (const rule of rules) {
+      for (const field of rule.fields.filter(
+        ({ check }) => check === 'activeRecord',
+      )) {
+        for (const after of afters.filter((after) =>
+          requireApplies(rule, after),
+        )) {
+          const id = after[field.key];
+
+          if (typeof id === 'string') {
+            wanted.set(
+              field.name,
+              (wanted.get(field.name) ?? new Set<string>()).add(id),
+            );
+          }
+        }
+      }
     }
 
-    const reasons = await this.workspaceOrmManager
-      .getRepositoryWithoutPermissionChecks('lostReason')
-      .find({ where: { id: In(ids), isActive: true } });
+    const activeIds = new Map<string, Set<string>>();
 
-    return new Set(reasons.map((reason) => reason.id as string));
+    for (const [fieldName, ids] of wanted) {
+      const targets = await this.workspaceOrmManager
+        .getRepositoryWithoutPermissionChecks(
+          schema.fields.get(fieldName)?.activeRecordObject as string,
+        )
+        .find({ where: { id: In([...ids]), isActive: true } });
+
+      activeIds.set(
+        fieldName,
+        new Set(targets.map((target) => target.id as string)),
+      );
+    }
+
+    return activeIds;
   }
 }
 
-const throwRefusal = (refusals: string[]): never => {
+const throwRefusal = (prefix: string, refusals: string[]): never => {
   const listed = refusals.slice(0, MAX_LISTED_REFUSALS);
   const hidden = refusals.length - listed.length;
-  const text = `Operação recusada pelas regras de negócio. ${listed.join(' ')}${
+  const text = `${prefix} ${listed.join(' ')}${
     hidden > 0 ? ` (e mais ${hidden})` : ''
   }`;
 
