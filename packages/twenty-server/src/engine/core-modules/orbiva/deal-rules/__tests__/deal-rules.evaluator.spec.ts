@@ -297,6 +297,7 @@ describe('rules from records', () => {
       'T04',
       'T01',
       'T20',
+      'T21',
       'X01',
     ]);
   });
@@ -329,7 +330,7 @@ describe('rules from records', () => {
   it('a malformed record is dropped, never thrown', () => {
     expect(
       rulesFrom([{ ...X01, ruleFields: 'doesNotExist' }]).map((rule) => rule.code),
-    ).toEqual(['T04', 'T01', 'T20']);
+    ).toEqual(['T04', 'T01', 'T20', 'T21']);
   });
 });
 
@@ -424,6 +425,8 @@ describe('parseDealRule', () => {
             key: 'leadSource',
           },
         ],
+        allowedValues: [],
+        exceptRoles: [],
         message: 'proposta precisa de valor.',
       },
     });
@@ -471,6 +474,7 @@ describe('parseDealRule', () => {
       'T04',
       'T01',
       'T20',
+      'T21',
     ]);
   });
 });

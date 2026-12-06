@@ -8,6 +8,10 @@ import {
   OrbivaDealRuleRecordUpdateOnePreQueryHook,
   OrbivaDealRulesCreateManyPreQueryHook,
   OrbivaDealRulesCreateOnePreQueryHook,
+  OrbivaDealRulesDeleteManyPreQueryHook,
+  OrbivaDealRulesDeleteOnePreQueryHook,
+  OrbivaDealRulesDestroyManyPreQueryHook,
+  OrbivaDealRulesDestroyOnePreQueryHook,
   OrbivaDealRulesUpdateManyPreQueryHook,
   OrbivaDealRulesUpdateOnePreQueryHook,
 } from 'src/engine/core-modules/orbiva/deal-rules/orbiva-deal-rules.pre-query.hooks';
@@ -22,6 +26,7 @@ describe('Orbiva deal rules pre-query hooks', () => {
     assertCreate: jest.fn(),
     assertUpdateOne: jest.fn(),
     assertUpdateMany: jest.fn(),
+    assertDelete: jest.fn(),
   };
   const service = dealRules as unknown as OrbivaDealRulesService;
 
@@ -32,6 +37,10 @@ describe('Orbiva deal rules pre-query hooks', () => {
     [OrbivaDealRulesCreateManyPreQueryHook, 'opportunity.createMany'],
     [OrbivaDealRulesUpdateOnePreQueryHook, 'opportunity.updateOne'],
     [OrbivaDealRulesUpdateManyPreQueryHook, 'opportunity.updateMany'],
+    [OrbivaDealRulesDeleteOnePreQueryHook, 'opportunity.deleteOne'],
+    [OrbivaDealRulesDeleteManyPreQueryHook, 'opportunity.deleteMany'],
+    [OrbivaDealRulesDestroyOnePreQueryHook, 'opportunity.destroyOne'],
+    [OrbivaDealRulesDestroyManyPreQueryHook, 'opportunity.destroyMany'],
     [OrbivaDealRuleRecordCreateOnePreQueryHook, 'dealRule.createOne'],
     [OrbivaDealRuleRecordCreateManyPreQueryHook, 'dealRule.createMany'],
     [OrbivaDealRuleRecordUpdateOnePreQueryHook, 'dealRule.updateOne'],
@@ -53,7 +62,7 @@ describe('Orbiva deal rules pre-query hooks', () => {
       ),
     ).resolves.toBe(payload);
     expect(dealRules.assertCreate).toHaveBeenCalledWith(
-      WORKSPACE_ID,
+      authContext,
       'opportunity',
       [payload.data],
       true,
@@ -71,7 +80,7 @@ describe('Orbiva deal rules pre-query hooks', () => {
       ),
     ).resolves.toBe(payload);
     expect(dealRules.assertCreate).toHaveBeenCalledWith(
-      WORKSPACE_ID,
+      authContext,
       'opportunity',
       payload.data,
       false,
@@ -89,7 +98,7 @@ describe('Orbiva deal rules pre-query hooks', () => {
       ),
     ).resolves.toBe(payload);
     expect(dealRules.assertUpdateOne).toHaveBeenCalledWith(
-      WORKSPACE_ID,
+      authContext,
       'opportunity',
       'record-1',
       payload.data,
@@ -107,10 +116,44 @@ describe('Orbiva deal rules pre-query hooks', () => {
       ),
     ).resolves.toBe(payload);
     expect(dealRules.assertUpdateMany).toHaveBeenCalledWith(
-      WORKSPACE_ID,
+      authContext,
       'opportunity',
       payload.filter,
       payload.data,
+    );
+  });
+
+  it.each([
+    [OrbivaDealRulesDeleteOnePreQueryHook, false],
+    [OrbivaDealRulesDestroyOnePreQueryHook, true],
+  ])('%p checks the target record, destroy %p', async (Hook, destroy) => {
+    const payload = { id: 'record-1' };
+
+    await expect(
+      new Hook(service).execute(authContext, 'opportunity', payload),
+    ).resolves.toBe(payload);
+    expect(dealRules.assertDelete).toHaveBeenCalledWith(
+      authContext,
+      'opportunity',
+      { id: { eq: 'record-1' } },
+      destroy,
+    );
+  });
+
+  it.each([
+    [OrbivaDealRulesDeleteManyPreQueryHook, false],
+    [OrbivaDealRulesDestroyManyPreQueryHook, true],
+  ])('%p checks the filtered records, destroy %p', async (Hook, destroy) => {
+    const payload = { filter: { id: { in: ['record-1'] } } };
+
+    await expect(
+      new Hook(service).execute(authContext, 'opportunity', payload),
+    ).resolves.toBe(payload);
+    expect(dealRules.assertDelete).toHaveBeenCalledWith(
+      authContext,
+      'opportunity',
+      payload.filter,
+      destroy,
     );
   });
 
@@ -123,7 +166,7 @@ describe('Orbiva deal rules pre-query hooks', () => {
       payload,
     );
     expect(dealRules.assertUpdateOne).toHaveBeenCalledWith(
-      WORKSPACE_ID,
+      authContext,
       'dealRule',
       'rule-1',
       payload.data,

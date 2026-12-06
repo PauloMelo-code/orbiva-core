@@ -2,6 +2,8 @@ import { type WorkspacePreQueryHookInstance } from 'src/engine/api/graphql/works
 import {
   type CreateManyResolverArgs,
   type CreateOneResolverArgs,
+  type DeleteManyResolverArgs,
+  type DeleteOneResolverArgs,
   type UpdateManyResolverArgs,
   type UpdateOneResolverArgs,
 } from 'src/engine/api/graphql/workspace-resolver-builder/interfaces/workspace-resolvers-builder.interface';
@@ -25,7 +27,7 @@ export class OrbivaDealRulesCreateOnePreQueryHook implements WorkspacePreQueryHo
     payload: CreateOneResolverArgs,
   ): Promise<CreateOneResolverArgs> {
     await this.dealRules.assertCreate(
-      authContext.workspace.id,
+      authContext,
       objectName,
       [payload.data],
       payload.upsert === true,
@@ -45,7 +47,7 @@ export class OrbivaDealRulesCreateManyPreQueryHook implements WorkspacePreQueryH
     payload: CreateManyResolverArgs,
   ): Promise<CreateManyResolverArgs> {
     await this.dealRules.assertCreate(
-      authContext.workspace.id,
+      authContext,
       objectName,
       payload.data,
       payload.upsert === true,
@@ -65,7 +67,7 @@ export class OrbivaDealRulesUpdateOnePreQueryHook implements WorkspacePreQueryHo
     payload: UpdateOneResolverArgs,
   ): Promise<UpdateOneResolverArgs> {
     await this.dealRules.assertUpdateOne(
-      authContext.workspace.id,
+      authContext,
       objectName,
       payload.id,
       payload.data,
@@ -85,7 +87,7 @@ export class OrbivaDealRulesUpdateManyPreQueryHook implements WorkspacePreQueryH
     payload: UpdateManyResolverArgs,
   ): Promise<UpdateManyResolverArgs> {
     await this.dealRules.assertUpdateMany(
-      authContext.workspace.id,
+      authContext,
       objectName,
       payload.filter,
       payload.data,
@@ -93,6 +95,62 @@ export class OrbivaDealRulesUpdateManyPreQueryHook implements WorkspacePreQueryH
 
     return payload;
   }
+}
+
+// Soft delete (deleteOne/deleteMany) and destroy (destroyOne/destroyMany) share the handling; a
+// destroy also reaches records already soft-deleted. Restore and merge are not hooked.
+@WorkspaceQueryHook('opportunity.deleteOne')
+export class OrbivaDealRulesDeleteOnePreQueryHook implements WorkspacePreQueryHookInstance {
+  protected readonly destroy: boolean = false;
+
+  constructor(private readonly dealRules: OrbivaDealRulesService) {}
+
+  async execute(
+    authContext: WorkspaceAuthContext,
+    objectName: string,
+    payload: DeleteOneResolverArgs,
+  ): Promise<DeleteOneResolverArgs> {
+    await this.dealRules.assertDelete(
+      authContext,
+      objectName,
+      { id: { eq: payload.id } },
+      this.destroy,
+    );
+
+    return payload;
+  }
+}
+
+@WorkspaceQueryHook('opportunity.deleteMany')
+export class OrbivaDealRulesDeleteManyPreQueryHook implements WorkspacePreQueryHookInstance {
+  protected readonly destroy: boolean = false;
+
+  constructor(private readonly dealRules: OrbivaDealRulesService) {}
+
+  async execute(
+    authContext: WorkspaceAuthContext,
+    objectName: string,
+    payload: DeleteManyResolverArgs,
+  ): Promise<DeleteManyResolverArgs> {
+    await this.dealRules.assertDelete(
+      authContext,
+      objectName,
+      payload.filter,
+      this.destroy,
+    );
+
+    return payload;
+  }
+}
+
+@WorkspaceQueryHook('opportunity.destroyOne')
+export class OrbivaDealRulesDestroyOnePreQueryHook extends OrbivaDealRulesDeleteOnePreQueryHook {
+  protected readonly destroy = true;
+}
+
+@WorkspaceQueryHook('opportunity.destroyMany')
+export class OrbivaDealRulesDestroyManyPreQueryHook extends OrbivaDealRulesDeleteManyPreQueryHook {
+  protected readonly destroy = true;
 }
 
 // Same handling, registered on the rule records of the orbiva-base app.

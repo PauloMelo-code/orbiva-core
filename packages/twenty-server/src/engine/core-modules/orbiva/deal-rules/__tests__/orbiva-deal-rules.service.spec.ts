@@ -1,18 +1,20 @@
 import { Logger } from '@nestjs/common';
 
-import { FieldMetadataType, RelationType } from 'twenty-shared/types';
-
+import { CommonQueryRunnerExceptionCode } from 'src/engine/api/common/common-query-runners/errors/common-query-runner.exception';
 import {
-  CommonQueryRunnerException,
-  CommonQueryRunnerExceptionCode,
-} from 'src/engine/api/common/common-query-runners/errors/common-query-runner.exception';
-import {
-  mergeDealRecord,
-  OrbivaDealRulesService,
-  todayInSaoPaulo,
-} from 'src/engine/core-modules/orbiva/deal-rules/orbiva-deal-rules.service';
-import { type WorkspaceOrmManager } from 'src/engine/twenty-orm/workspace-orm.manager';
-import { type WorkspaceCacheService } from 'src/engine/workspace-cache/services/workspace-cache.service';
+  ACTIVE_REASON,
+  buildCache,
+  createServiceHarness,
+  OPPORTUNITY_FIELDS,
+  OPPORTUNITY_ID,
+  refusalOf,
+  REFUSED,
+  SALE,
+  USER_AUTH,
+  WITH_APP,
+  WORKSPACE_ID,
+  X01,
+} from 'src/engine/core-modules/orbiva/deal-rules/__tests__/orbiva-deal-rules.service.fixtures';
 
 const applyFilterToBuilder = jest.fn();
 
@@ -25,151 +27,22 @@ jest.mock(
   }),
 );
 
-const WORKSPACE_ID = '7f1c2b4e-2222-4a3b-9c2d-000000000001';
-const OPPORTUNITY_ID = 'a1a1a1a1-0000-4000-8000-000000000001';
-const ACTIVE_REASON = 'b0f6a1c2-0000-4000-8000-000000000001';
-const REFUSED = 'Operação recusada pelas regras de negócio.';
-
-const SALE = {
-  saleDate: '2026-01-10',
-  closedAmount: { amountMicros: 150_000_000, currencyCode: 'BRL' },
-  paymentMethod: 'PIX',
-  leadSource: 'WHATSAPP',
-};
-
-const X01 = {
-  name: 'X01',
-  kind: 'REQUIRE',
-  whenField: 'stage',
-  whenValues: 'PROPOSAL',
-  ruleFields: 'amount:positive',
-  message: 'proposta precisa de valor.',
-};
-
-const mapsOf = (entities: { id: string }[]) => ({
-  byUniversalIdentifier: Object.fromEntries(entities.map((e) => [e.id, e])),
-  universalIdentifierById: Object.fromEntries(
-    entities.map((e) => [e.id, e.id]),
-  ),
-});
-
-// [name, type, many-to-one relation target]
-type FieldSpec = [string, FieldMetadataType, string?];
-
-const OPPORTUNITY_FIELDS: FieldSpec[] = [
-  ['name', FieldMetadataType.TEXT],
-  ['stage', FieldMetadataType.SELECT],
-  ['opticalStage', FieldMetadataType.SELECT],
-  ['nextStage', FieldMetadataType.TEXT],
-  ['dealStatus', FieldMetadataType.SELECT],
-  ['amount', FieldMetadataType.CURRENCY],
-  ['saleDate', FieldMetadataType.DATE],
-  ['closedAmount', FieldMetadataType.CURRENCY],
-  ['paymentMethod', FieldMetadataType.SELECT],
-  ['leadSource', FieldMetadataType.SELECT],
-  ['lostReason', FieldMetadataType.RELATION, 'lostReason'],
-];
-
-// Fields get their name as label, except lostReason.
-const buildCache = (objects: Record<string, FieldSpec[]>) => {
-  const fields = Object.entries(objects).flatMap(([objectName, specs]) =>
-    specs.map(([name, type, target]) => ({
-      id: `field-${objectName}-${name}`,
-      name,
-      label: name === 'lostReason' ? 'Motivo de perda' : name,
-      type,
-      settings: target ? { relationType: RelationType.MANY_TO_ONE } : null,
-      relationTargetObjectMetadataId: target ? `object-${target}` : null,
-    })),
-  );
-
-  return {
-    objectIdByName: Object.fromEntries(
-      Object.keys(objects).map((name) => [name, `object-${name}`]),
-    ),
-    flatObjectMetadataMaps: mapsOf(
-      Object.keys(objects).map((name) => ({
-        id: `object-${name}`,
-        nameSingular: name,
-        fieldIds: fields
-          .filter((f) => f.id.startsWith(`field-${name}-`))
-          .map((f) => f.id),
-      })),
-    ),
-    flatFieldMetadataMaps: mapsOf(fields),
-  };
-};
-
-const WITH_APP: Record<string, FieldSpec[]> = {
-  opportunity: OPPORTUNITY_FIELDS,
-  lostReason: [
-    ['name', FieldMetadataType.TEXT],
-    ['isActive', FieldMetadataType.BOOLEAN],
-  ],
-  dealRule: [['name', FieldMetadataType.TEXT]],
-};
-
 describe('OrbivaDealRulesService', () => {
-  const queryBuilder = { getMany: jest.fn() };
-  const opportunityRepository = {
-    find: jest.fn(),
-    findOne: jest.fn(),
-    createQueryBuilder: jest.fn(() => queryBuilder),
-  };
-  const lostReasonRepository = { find: jest.fn() };
-  const dealRuleRepository = {
-    find: jest.fn(),
-    findOne: jest.fn(),
-    createQueryBuilder: jest.fn(() => queryBuilder),
-  };
-  const repositories: Record<string, unknown> = {
-    opportunity: opportunityRepository,
-    lostReason: lostReasonRepository,
-    dealRule: dealRuleRepository,
-  };
-  const workspaceOrmManager = {
-    executeInWorkspaceContext: jest.fn((fn: () => unknown) => fn()),
-    getRepositoryWithoutPermissionChecks: jest.fn(
-      (name: string) => repositories[name],
-    ),
-  };
-  const workspaceCacheService = { getOrRecompute: jest.fn() };
-  const service = new OrbivaDealRulesService(
-    workspaceOrmManager as unknown as WorkspaceOrmManager,
-    workspaceCacheService as unknown as WorkspaceCacheService,
-  );
-
-  const refusalOf = async (promise: Promise<void>) => {
-    const error = await promise.then(
-      () => undefined,
-      (caught: unknown) => caught,
-    );
-
-    expect(error).toBeInstanceOf(CommonQueryRunnerException);
-
-    return error as CommonQueryRunnerException;
-  };
+  const {
+    service,
+    reset,
+    queryBuilder,
+    opportunityRepository,
+    lostReasonRepository,
+    dealRuleRepository,
+    workspaceOrmManager,
+    workspaceCacheService,
+  } = createServiceHarness();
 
   const createDeals = (rows: Record<string, unknown>[], upsert = false) =>
-    service.assertCreate(WORKSPACE_ID, 'opportunity', rows, upsert);
+    service.assertCreate(USER_AUTH, 'opportunity', rows, upsert);
 
-  beforeEach(() => {
-    jest.clearAllMocks();
-    workspaceCacheService.getOrRecompute.mockResolvedValue(
-      buildCache(WITH_APP),
-    );
-    opportunityRepository.find.mockResolvedValue([]);
-    opportunityRepository.findOne.mockResolvedValue(null);
-    dealRuleRepository.find.mockResolvedValue([]);
-    dealRuleRepository.findOne.mockResolvedValue(null);
-    queryBuilder.getMany.mockResolvedValue([]);
-    lostReasonRepository.find.mockImplementation(
-      async ({ where }: { where: { id: { value: string[] } } }) =>
-        where.id.value
-          .filter((id) => id === ACTIVE_REASON)
-          .map((id) => ({ id })),
-    );
-  });
+  beforeEach(reset);
 
   it('is a no-op in a workspace without the deal status field', async () => {
     workspaceCacheService.getOrRecompute.mockResolvedValue(
@@ -181,7 +54,7 @@ describe('OrbivaDealRulesService', () => {
     );
 
     await createDeals([{ dealStatus: 'LOST' }]);
-    await service.assertCreate(WORKSPACE_ID, 'dealRule', [{}], false);
+    await service.assertCreate(USER_AUTH, 'dealRule', [{}], false);
 
     expect(
       workspaceOrmManager.executeInWorkspaceContext,
@@ -260,13 +133,13 @@ describe('OrbivaDealRulesService', () => {
       closedAmount: { amountMicros: 0, currencyCode: 'BRL' },
     });
 
-    await service.assertUpdateOne(WORKSPACE_ID, 'opportunity', OPPORTUNITY_ID, {
+    await service.assertUpdateOne(USER_AUTH, 'opportunity', OPPORTUNITY_ID, {
       dealStatus: 'WON',
       closedAmount: { amountMicros: 1_000_000, currencyCode: undefined },
     });
 
     const error = await refusalOf(
-      service.assertUpdateOne(WORKSPACE_ID, 'opportunity', OPPORTUNITY_ID, {
+      service.assertUpdateOne(USER_AUTH, 'opportunity', OPPORTUNITY_ID, {
         dealStatus: 'WON',
       }),
     );
@@ -277,7 +150,7 @@ describe('OrbivaDealRulesService', () => {
   });
 
   it('lets the query runner report a missing record', async () => {
-    await service.assertUpdateOne(WORKSPACE_ID, 'opportunity', OPPORTUNITY_ID, {
+    await service.assertUpdateOne(USER_AUTH, 'opportunity', OPPORTUNITY_ID, {
       dealStatus: 'LOST',
     });
   });
@@ -295,7 +168,7 @@ describe('OrbivaDealRulesService', () => {
 
     const error = await refusalOf(
       service.assertUpdateMany(
-        WORKSPACE_ID,
+        USER_AUTH,
         'opportunity',
         { id: { in: [OPPORTUNITY_ID, 'other'] } },
         { name: 'Renomeada', opticalStage: 'QUOTE' },
@@ -381,7 +254,7 @@ describe('OrbivaDealRulesService', () => {
     it('refuses a malformed rule with the same exception and a Portuguese reason', async () => {
       const error = await refusalOf(
         service.assertCreate(
-          WORKSPACE_ID,
+          USER_AUTH,
           'dealRule',
           [{ ...X01, ruleFields: 'amount, foo' }],
           false,
@@ -396,7 +269,7 @@ describe('OrbivaDealRulesService', () => {
 
     it('accepts a valid rule, and an inactive record without the other fields', async () => {
       await service.assertCreate(
-        WORKSPACE_ID,
+        USER_AUTH,
         'dealRule',
         [X01, { name: 'T01', isActive: false }],
         false,
@@ -407,12 +280,12 @@ describe('OrbivaDealRulesService', () => {
     it('validates updateOne on the stored rule merged with the change', async () => {
       dealRuleRepository.findOne.mockResolvedValue({ id: 'rule-1', ...X01 });
 
-      await service.assertUpdateOne(WORKSPACE_ID, 'dealRule', 'rule-1', {
+      await service.assertUpdateOne(USER_AUTH, 'dealRule', 'rule-1', {
         message: 'outra mensagem.',
       });
 
       const error = await refusalOf(
-        service.assertUpdateOne(WORKSPACE_ID, 'dealRule', 'rule-1', {
+        service.assertUpdateOne(USER_AUTH, 'dealRule', 'rule-1', {
           ruleFields: '@stages',
         }),
       );
@@ -430,7 +303,7 @@ describe('OrbivaDealRulesService', () => {
 
       const error = await refusalOf(
         service.assertUpdateMany(
-          WORKSPACE_ID,
+          USER_AUTH,
           'dealRule',
           { id: { in: ['rule-1', 'rule-2'] } },
           { kind: 'BLOCK' },
@@ -447,39 +320,5 @@ describe('OrbivaDealRulesService', () => {
         /^Regra de negócio inválida\. X01: escolha o tipo.* X02: escolha o tipo/,
       );
     });
-  });
-});
-
-describe('mergeDealRecord', () => {
-  it('keeps composite parts that were not sent', () => {
-    expect(
-      mergeDealRecord(
-        { closedAmount: { amountMicros: 5, currencyCode: 'BRL' } },
-        { closedAmount: { amountMicros: 7, currencyCode: undefined } },
-      ),
-    ).toEqual({ closedAmount: { amountMicros: 7, currencyCode: 'BRL' } });
-  });
-
-  it('maps a nested disconnect to a null relation id', () => {
-    expect(
-      mergeDealRecord(
-        { lostReasonId: ACTIVE_REASON },
-        { lostReason: { disconnect: true } },
-      ),
-    ).toEqual({ lostReasonId: null });
-  });
-
-  it('maps a nested connect of any relation to its id', () => {
-    expect(
-      mergeDealRecord(null, { company: { connect: { where: { id: 'c1' } } } }),
-    ).toEqual({ companyId: 'c1' });
-  });
-});
-
-describe('todayInSaoPaulo', () => {
-  it('uses the Sao Paulo calendar day, not UTC', () => {
-    expect(todayInSaoPaulo(new Date('2026-12-06T02:30:00Z'))).toBe(
-      '2026-12-05',
-    );
   });
 });
