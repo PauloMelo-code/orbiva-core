@@ -6645,6 +6645,12 @@ msgctxt "fieldMetadata.label"
 msgid "Group hash"
 msgstr "Hash do grupo"
 
+#. js-lingui-id: 31bNPS
+#: src/engine/core-modules/orbiva/navigation/orbiva-navigation-layout.util.ts
+msgctxt "navigationMenuItem.name"
+msgid "Grow"
+msgstr "Crescer"
+
 #. js-lingui-id: cGqZJs
 #: src/engine/core-modules/getting-started/constants/getting-started-step-content.constant.ts
 msgid "Hand over won deals"
@@ -10444,19 +10450,19 @@ msgstr "O operando {operand} não é compatível com o tipo de campo {filterType
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-person-standard-flat-field-metadata.util.ts
 msgctxt "fieldMetadata.label"
 msgid "Opportunities"
-msgstr "Oportunidades"
+msgstr "Leads"
 
 #. js-lingui-id: aflzUo
 #: src/engine/workspace-manager/twenty-standard-application/utils/object-metadata/create-standard-flat-object-metadata.util.ts
 msgctxt "objectMetadata.labelPlural"
 msgid "Opportunities"
-msgstr "Oportunidades"
+msgstr "Leads"
 
 #. js-lingui-id: WV1dio
 #: src/engine/metadata-modules/page-layout-widget/constants/standard-page-layout-widget-titles.ts
 msgctxt "pageLayoutWidget.title"
 msgid "Opportunities"
-msgstr "Oportunidades"
+msgstr "Leads"
 
 #. js-lingui-id: vo/CmK
 #: src/engine/metadata-modules/page-layout-widget/constants/standard-page-layout-widget-titles.ts
@@ -10482,13 +10488,13 @@ msgstr "Oportunidades pertencentes ao membro do espaço de trabalho"
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-timeline-activity-standard-flat-field-metadata.util.ts
 msgctxt "fieldMetadata.label"
 msgid "Opportunity"
-msgstr "Oportunidade"
+msgstr "Lead"
 
 #. js-lingui-id: 98euLh
 #: src/engine/workspace-manager/twenty-standard-application/utils/object-metadata/create-standard-flat-object-metadata.util.ts
 msgctxt "objectMetadata.labelSingular"
 msgid "Opportunity"
-msgstr "Oportunidade"
+msgstr "Lead"
 
 #. js-lingui-id: yEL+R4
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-opportunity-standard-flat-field-metadata.util.ts
@@ -10940,19 +10946,19 @@ msgstr "ID da mensagem da pergunta pendente"
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-company-standard-flat-field-metadata.util.ts
 msgctxt "fieldMetadata.label"
 msgid "People"
-msgstr "Pessoas"
+msgstr "Contatos"
 
 #. js-lingui-id: CJTgMk
 #: src/engine/workspace-manager/twenty-standard-application/utils/object-metadata/create-standard-flat-object-metadata.util.ts
 msgctxt "objectMetadata.labelPlural"
 msgid "People"
-msgstr "Pessoas"
+msgstr "Contatos"
 
 #. js-lingui-id: w9vY/A
 #: src/engine/metadata-modules/page-layout-widget/constants/standard-page-layout-widget-titles.ts
 msgctxt "pageLayoutWidget.title"
 msgid "People"
-msgstr "Pessoas"
+msgstr "Contatos"
 
 #. js-lingui-id: KoFgbR
 #: src/modules/emailing/exceptions/message-list.exception.ts
@@ -11120,13 +11126,13 @@ msgstr "Pessoa"
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-timeline-activity-standard-flat-field-metadata.util.ts
 msgctxt "fieldMetadata.label"
 msgid "Person"
-msgstr "Pessoa"
+msgstr "Contato"
 
 #. js-lingui-id: n+OC6R
 #: src/engine/workspace-manager/twenty-standard-application/utils/object-metadata/create-standard-flat-object-metadata.util.ts
 msgctxt "objectMetadata.labelSingular"
 msgid "Person"
-msgstr "Pessoa"
+msgstr "Contato"
 
 #. js-lingui-id: PDXnH6
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-campaign-delivery-standard-flat-field-metadata.util.ts
@@ -13096,6 +13102,12 @@ msgstr "Configure a autenticação em duas etapas em sua própria conta antes de
 #. js-lingui-id: vGWuPM
 #: src/engine/workspace-manager/twenty-standard-application/constants/standard-command-menu-item.constant.ts
 msgctxt "commandMenuItem.shortLabel"
+msgid "Settings"
+msgstr "Configurações"
+
+#. js-lingui-id: WT9wCL
+#: src/engine/core-modules/orbiva/navigation/orbiva-navigation-layout.util.ts
+msgctxt "navigationMenuItem.name"
 msgid "Settings"
 msgstr "Configurações"
 
@@ -18233,7 +18245,7 @@ msgstr "Execução do Workflow"
 #: src/engine/workspace-manager/twenty-standard-application/constants/standard-navigation-menu-item.constant.ts
 msgctxt "navigationMenuItem.name"
 msgid "Workflows"
-msgstr "Fluxos de trabalho"
+msgstr "Automações"
 
 #. js-lingui-id: m34s12
 #: src/engine/workspace-manager/workspace-migration/workspace-migration-builder/validators/services/flat-command-menu-item-validator.service.ts
@@ -18261,7 +18273,7 @@ msgstr "Workspace"
 #: src/engine/workspace-manager/twenty-standard-application/constants/standard-navigation-menu-item.constant.ts
 msgctxt "navigationMenuItem.name"
 msgid "Workspace"
-msgstr "Workspace"
+msgstr "Dia a dia"
 
 #. js-lingui-id: bK8AyJ
 #: src/engine/core-modules/billing-webhook/services/billing-webhook-subscription.service.ts

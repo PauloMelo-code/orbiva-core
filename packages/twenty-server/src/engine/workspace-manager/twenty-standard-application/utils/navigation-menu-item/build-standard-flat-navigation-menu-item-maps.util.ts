@@ -1,5 +1,6 @@
 import { v4 } from 'uuid';
 
+import { applyOrbivaNavigationLayoutToMaps } from 'src/engine/core-modules/orbiva/navigation/orbiva-navigation-layout.util';
 import { createEmptyFlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/constant/create-empty-flat-entity-maps.constant';
 import { type FlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/types/flat-entity-maps.type';
 import { type FlatNavigationMenuItemMaps } from 'src/engine/metadata-modules/flat-navigation-menu-item/types/flat-navigation-menu-item-maps.type';
@@ -147,5 +148,11 @@ export const buildStandardFlatNavigationMenuItemMaps = ({
     }
   }
 
-  return flatNavigationMenuItemMaps;
+  // orbiva: Dia a dia / Crescer / Configurações sections
+  return applyOrbivaNavigationLayoutToMaps({
+    flatNavigationMenuItemMaps,
+    workspaceId,
+    twentyStandardApplicationId,
+    now,
+  });
 };

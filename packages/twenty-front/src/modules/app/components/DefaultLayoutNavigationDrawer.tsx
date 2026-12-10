@@ -1,4 +1,5 @@
 import { AppNavigationDrawer } from '@/navigation/components/AppNavigationDrawer';
+import { OrbivaSidebarTheme } from '@/orbiva/sidebar/components/OrbivaSidebarTheme';
 import { useShowFullscreen } from '@/ui/layout/fullscreen/hooks/useShowFullscreen';
 import { styled } from '@linaria/react';
 
@@ -19,7 +20,9 @@ export const DefaultLayoutNavigationDrawer = () => {
 
   return (
     <StyledNavigationDrawerWrapper>
-      <AppNavigationDrawer />
+      <OrbivaSidebarTheme>
+        <AppNavigationDrawer />
+      </OrbivaSidebarTheme>
     </StyledNavigationDrawerWrapper>
   );
 };

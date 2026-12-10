@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 
 import { WorkspaceCacheProvider } from 'src/engine/workspace-cache/interfaces/workspace-cache-provider.service';
 import { type FeatureFlagMap } from 'src/engine/core-modules/feature-flag/interfaces/feature-flag-map.interface';
+import { ORBIVA_FEATURE_FLAG_DEFAULTS } from 'src/engine/core-modules/orbiva/feature-flags/orbiva-feature-flag-defaults.const';
 
 import { WorkspaceCache } from 'src/engine/workspace-cache/decorators/workspace-cache.decorator';
 import { type WorkspaceCacheProviderContext } from 'src/engine/workspace-cache/types/workspace-cache-provider-context.type';
@@ -27,6 +28,6 @@ export class WorkspaceFeatureFlagsMapCacheService extends WorkspaceCacheProvider
       result[currentFeatureFlag.key] = currentFeatureFlag.value;
 
       return result;
-    }, {} as FeatureFlagMap);
+    }, structuredClone(ORBIVA_FEATURE_FLAG_DEFAULTS));
   }
 }

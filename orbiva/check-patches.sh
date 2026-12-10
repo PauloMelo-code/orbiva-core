@@ -80,6 +80,25 @@ check "timeline-system-author"   packages/twenty-front/src/modules/activities/ti
 check "nav-default-link"   packages/twenty-front/src/modules/navigation-menu-item/edit/hooks/useNavigationMenuItemAddOptions.tsx   "name: getOrbivaBrand().productName,"
 # Without ORBIVA_DOCS_URL getDocumentationUrl returns '': no blank tab.
 check "open-url-skips-empty"   packages/twenty-front/src/utils/openUrlInNewTab.ts   "if (url.trim() === '') {"
+# Sidebar in sections (Dia a dia, Crescer, Configurações): flag on by default, standard layout, upgrade.
+check "sidebar-flag-default"   packages/twenty-server/src/engine/metadata-modules/workspace-feature-flags-map-cache/workspace-feature-flags-map-cache.service.ts   "structuredClone(ORBIVA_FEATURE_FLAG_DEFAULTS)"
+check "sidebar-layout-new-workspaces"   packages/twenty-server/src/engine/workspace-manager/twenty-standard-application/utils/navigation-menu-item/build-standard-flat-navigation-menu-item-maps.util.ts   "return applyOrbivaNavigationLayoutToMaps({"
+check "sidebar-layout-upgrade"   packages/twenty-server/src/database/commands/upgrade-version-command/2-63/2-63-upgrade-version-command.module.ts   "    OrbivaNavigationLayoutCommand,"
+check "sidebar-section-limit"   packages/twenty-front/src/modules/navigation-menu-item/common/constants/NavigationMenuSectionVisibleItemLimit.ts   "NAVIGATION_MENU_SECTION_VISIBLE_ITEM_LIMIT = 10;"
+# pt-BR labels: Leads (opportunity), Contatos (person) and the section/folder names.
+check_po() { # check_po <name> <lingui-id> <msgstr>
+  grep -A15 -F "#. js-lingui-id: $2" packages/twenty-server/src/engine/core-modules/i18n/locales/pt-BR.po | grep -m1 "^msgstr" | grep -qF "msgstr \"$3\"" \
+    || { echo "MISSING PATCH: $1 (pt-BR.po $2)"; fail=1; }
+}
+for entry in "aflzUo:Leads" "98euLh:Lead" "LXazcQ:Leads" "JpA/cO:Lead" "WV1dio:Leads" \
+  "CJTgMk:Contatos" "n+OC6R:Contato" "iJh5U7:Contatos" "F8wyAu:Contato" "w9vY/A:Contatos" \
+  "3JWXMp:Dia a dia" "zSsbOe:Automações" "31bNPS:Crescer" "WT9wCL:Configurações"; do
+  check_po "pt-BR-labels" "${entry%%:*}" "${entry#*:}"
+done
+# Dark sidebar in the light theme; its CSS keys on these drawer item class names.
+check "sidebar-dark-theme"   packages/twenty-front/src/modules/app/components/DefaultLayoutNavigationDrawer.tsx   "<OrbivaSidebarTheme>"
+check "sidebar-dark-theme-item-class"   packages/twenty-front/src/modules/ui/navigation/navigation-drawer/components/NavigationDrawerItem.tsx   'className={`navigation-drawer-item ${className'
+check "sidebar-dark-theme-label-class"   packages/twenty-front/src/modules/ui/navigation/navigation-drawer/components/NavigationDrawerItem.tsx   'className="navigation-drawer-item-label"'
 if [ "$(grep -c "ENV THREADS_WORKER_INIT_TIMEOUT=120000" packages/twenty-docker/twenty/Dockerfile)" != "2" ]; then
   echo "MISSING PATCH: build-worker-timeout (Dockerfile must set it in both build stages)"; fail=1
 fi
