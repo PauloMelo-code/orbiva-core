@@ -58,6 +58,7 @@ import { isFieldTextValue } from '@/object-record/record-field/ui/types/guards/i
 import { useUpsertRecordsInStore } from '@/object-record/record-store/hooks/useUpsertRecordsInStore';
 import { getForeignKeyNameFromRelationFieldName } from '@/object-record/utils/getForeignKeyNameFromRelationFieldName';
 import { getToastOptionsFromError } from '@/error-handler/utils/getToastOptionsFromError';
+import { openOrbivaDealStatusForm } from '@/orbiva/deal-forms/utils/openOrbivaDealStatusForm';
 import { isDefined } from 'twenty-shared/utils';
 import { doNotTranslate } from 'twenty-shared/i18n';
 import { useToast } from 'twenty-ui/components/feedback';
@@ -293,6 +294,18 @@ export const usePersistField = ({
         }
 
         if (isDeeplyEqual(valueToPersist, currentValue)) {
+          return;
+        }
+
+        if (
+          openOrbivaDealStatusForm({
+            store,
+            objectNameSingular: objectMetadataItem.nameSingular,
+            recordId,
+            fieldName,
+            value: valueToPersist,
+          })
+        ) {
           return;
         }
 

@@ -99,6 +99,40 @@ done
 check "sidebar-dark-theme"   packages/twenty-front/src/modules/app/components/DefaultLayoutNavigationDrawer.tsx   "<OrbivaSidebarTheme>"
 check "sidebar-dark-theme-item-class"   packages/twenty-front/src/modules/ui/navigation/navigation-drawer/components/NavigationDrawerItem.tsx   'className={`navigation-drawer-item ${className'
 check "sidebar-dark-theme-label-class"   packages/twenty-front/src/modules/ui/navigation/navigation-drawer/components/NavigationDrawerItem.tsx   'className="navigation-drawer-item-label"'
+# Deal forms in a centred modal, opened by the deal status gestures; card footer on the funnel.
+check "front-component-modal-click"   packages/twenty-front/src/modules/command-menu-item/hooks/useCommandMenuItemClick.ts   "isOrbivaModalFrontComponent(item.frontComponent));"
+check "front-component-modal-frame"   packages/twenty-front/src/modules/command-menu-item/engine-command/components/HeadlessFrontComponentRendererEngineCommand.tsx   "<OrbivaFrontComponentPresentation"
+check "deal-status-form-field-edit"   packages/twenty-front/src/modules/object-record/record-field/ui/hooks/usePersistField.ts   "openOrbivaDealStatusForm({"
+check "deal-status-form-board-drop"   packages/twenty-front/src/modules/object-record/record-drag/hooks/useProcessBoardCardDrop.ts   "openOrbivaDealStatusForm({"
+check "deal-card-footer"   packages/twenty-front/src/modules/object-record/record-board/record-board-card/components/RecordBoardCard.tsx   "<OrbivaDealCardFooter recordId={recordId} />"
+# Dropping a card on the funnel's last stage hands the stage options to the sale form opener.
+check "deal-status-form-last-stage"   packages/twenty-front/src/modules/object-record/record-drag/hooks/useProcessBoardCardDrop.ts   "fieldOptions: selectFieldMetadataItem.options,"
+# Funnel card: four standard card fields hidden for new workspaces, upgrade command for existing ones.
+for key in byStageCreatedBy byStageCloseDate byStageCompany byStagePointOfContact; do
+  grep -A10 "$key: createStandardViewFieldFlatMetadata" packages/twenty-server/src/engine/workspace-manager/twenty-standard-application/utils/view-field/compute-standard-opportunity-view-fields.util.ts \
+    | grep -m1 "isVisible" | grep -qF "isVisible: false," \
+    || { echo "MISSING PATCH: funnel-card-standard ($key)"; fail=1; }
+done
+check "funnel-card-upgrade"   packages/twenty-server/src/database/commands/upgrade-version-command/2-63/2-63-upgrade-version-command.module.ts   "    OrbivaFunnelCardCommand,"
+# The board query also loads the fields the funnel card footer reads.
+check "deal-card-footer-fields"   packages/twenty-front/src/modules/object-record/record-index/hooks/useRecordIndexGroupCommonQueryVariables.ts   "...getOrbivaDealCardFieldMetadataIds({"
+# The modal frame only sees modal components while a command mount still renders them there.
+check "front-component-modal-still-mounted"   packages/twenty-front/src/modules/command-menu-item/engine-command/constants/EngineComponentKeyHeadlessComponentMap.tsx   "<HeadlessFrontComponentRendererEngineCommand />"
+# Design tokens and Sora (modules/orbiva/theme, public/fonts/orbiva): loaded with the app.
+check "design-tokens"   packages/twenty-front/src/index.tsx   "import '@/orbiva/theme/orbiva-theme.css';"
+for f in Sora.woff2 Sora-OFL.txt; do
+  [ -f "packages/twenty-front/public/fonts/orbiva/$f" ] || { echo "MISSING PATCH: display-font (fonts/orbiva/$f)"; fail=1; }
+done
+# Sidebar at the board's width; its CSS keys on the active row's aria-current and the section title class.
+check "sidebar-width"   packages/twenty-front/src/modules/ui/navigation/navigation-drawer/constants/NavigationDrawerConstraints.ts   "default: 248,"
+check "sidebar-active-row-state"   packages/twenty-front/src/modules/ui/navigation/navigation-drawer/components/NavigationDrawerItem.tsx   "active && !isRowButton ? ariaCurrentWhenActive : undefined"
+check "sidebar-section-title-class"   packages/twenty-front/src/modules/ui/navigation/navigation-drawer/components/NavigationDrawerSectionTitle.tsx   'className="section-title-container"'
+# Page header of object and app pages; the page colour keys on the page surface attribute.
+check "page-header-object-pages"   packages/twenty-front/src/modules/object-record/record-index/components/RecordIndexPageHeader.tsx   "<OrbivaPageHeader>"
+check "page-header-app-pages"   packages/twenty-front/src/pages/page-layout/StandalonePageHeader.tsx   "<OrbivaPageHeader>"
+check "page-surface-attribute"   packages/twenty-front/src/modules/ui/layout/page/components/PageCardLayout.tsx   'data-page-surface="main"'
+# The modal overlay replaces the variable the dialog backdrop paints with.
+check "modal-overlay-variable"   packages/twenty-ui/src/primitives/surfaces/internal/Dialog.module.scss   "background: var(--t-background-overlay-primary);"
 if [ "$(grep -c "ENV THREADS_WORKER_INIT_TIMEOUT=120000" packages/twenty-docker/twenty/Dockerfile)" != "2" ]; then
   echo "MISSING PATCH: build-worker-timeout (Dockerfile must set it in both build stages)"; fail=1
 fi

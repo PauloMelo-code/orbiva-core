@@ -1,6 +1,7 @@
 import { StandalonePageCommandMenu } from '@/command-menu-item/components/StandalonePageCommandMenu';
 import { isLayoutCustomizationModeEnabledState } from '@/layout-customization/states/isLayoutCustomizationModeEnabledState';
 import { navigationMenuItemsSelector } from '@/navigation-menu-item/common/states/navigationMenuItemsSelector';
+import { OrbivaPageHeader } from '@/orbiva/page-header/components/OrbivaPageHeader';
 import { SidePanelToggleButton } from '@/side-panel/components/SidePanelToggleButton';
 import { PageCardHeader } from '@/ui/layout/page/components/PageCardHeader';
 import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
@@ -32,15 +33,19 @@ export const StandalonePageHeader = ({
     : undefined;
 
   return (
-    <PageCardHeader
-      icon={isDefined(Icon) ? <Icon size={theme.icon.size.md} /> : undefined}
-      title={title}
-      actionButton={
-        <>
-          <StandalonePageCommandMenu />
-          {!isLayoutCustomizationModeEnabled && <SidePanelToggleButton />}
-        </>
-      }
-    />
+    <OrbivaPageHeader>
+      <PageCardHeader
+        icon={
+          isDefined(Icon) ? <Icon size={theme.icon.size.md} /> : undefined
+        }
+        title={title}
+        actionButton={
+          <>
+            <StandalonePageCommandMenu />
+            {!isLayoutCustomizationModeEnabled && <SidePanelToggleButton />}
+          </>
+        }
+      />
+    </OrbivaPageHeader>
   );
 };

@@ -1,0 +1,120 @@
+/* Orbiva design tokens (approved board: Orbiva docs/fase-1/desenhos/*.dc.html).
+   Plain CSS custom properties on the document, so anything rendered in the host document
+   reads them, front components of the apps included (their remote DOM renders as real
+   elements of this document: no iframe, no shadow root). Apps use them with a fallback:
+   var(--orbiva-page, #F4F3FA).
+   The html element carries `light` or `dark` (twenty-ui ThemeProvider), and a scoped
+   ThemeProvider wrapper carries its own class, so a dark sidebar inside a light page reads
+   the dark values. The accent follows the workspace colour (`--t-color-blue*`, set by the
+   served index.html), never a fixed violet.
+   Contrast (WCAG 2.1): light muted on page 4.7, muted-on-tint on column 5.4, input border on
+   surface 3.4, danger on surface 6.6, warn ink on warn bg 6.8, white on default accent 6.2;
+   dark muted on surface 6.4, input border on surface 4.0, danger 6.5, warn ink 9.7. */
+
+/* Sora, SIL Open Font License 1.1 (text next to the file). One variable file serves the
+   600 and 700 weights the design uses. */
+@font-face {
+  font-display: swap;
+  font-family: 'Sora';
+  font-style: normal;
+  font-weight: 100 800;
+  src: url('/fonts/orbiva/Sora.woff2') format('woff2');
+}
+
+:root,
+.light {
+  --orbiva-font-display: 'Sora', 'Inter', sans-serif;
+  --orbiva-font-body: 'Inter', sans-serif;
+
+  --orbiva-ink: #0c0b14;
+  --orbiva-text2: #2a2838;
+  --orbiva-muted: #6e6b80;
+  /* Muted text on tinted backgrounds (column, neutral-soft, primary-soft). */
+  --orbiva-muted-on-tint: #5e5b70;
+
+  --orbiva-primary: var(--t-color-blue, #5b3df0);
+  --orbiva-on-primary: #ffffff;
+  /* Accent used as text or icon on page and surface. */
+  --orbiva-primary-text: var(--t-color-blue, #5b3df0);
+  --orbiva-primary-soft: var(--t-color-blue3, #ece8ff);
+
+  --orbiva-neutral-soft: #efeef6;
+  --orbiva-column: #eae8f3;
+  --orbiva-page: #f4f3fa;
+  --orbiva-surface: #ffffff;
+  --orbiva-border: #e2e0ee;
+  /* Control boundaries (inputs, selects): 3:1 against the surface. */
+  --orbiva-input-border: #8c899e;
+
+  --orbiva-danger: #b42318;
+  --orbiva-warn-bg: #fff4d6;
+  --orbiva-warn-border: #f0d9a8;
+  --orbiva-warn-ink: #7a4b00;
+  --orbiva-lime: #c9f24d;
+  --orbiva-on-lime: #0c0b14;
+
+  --orbiva-sidebar: #0c0b14;
+  --orbiva-sidebar-item: #c9c6da;
+  --orbiva-sidebar-label: #9a96b0;
+  --orbiva-sidebar-field: #1b1a27;
+  --orbiva-sidebar-line: #2e2c40;
+
+  --orbiva-radius-control: 10px;
+  --orbiva-radius-card: 14px;
+  --orbiva-radius-kanban-card: 12px;
+  --orbiva-radius-modal: 18px;
+  --orbiva-radius-pill: 999px;
+
+  --orbiva-font-size-12: 12px;
+  --orbiva-font-size-13: 13px;
+  --orbiva-font-size-14: 14px;
+  --orbiva-font-size-15: 15px;
+  --orbiva-font-size-17: 17px;
+  --orbiva-font-size-22: 22px;
+  --orbiva-font-size-24: 24px;
+  --orbiva-font-size-30: 30px;
+
+  --orbiva-control-height: 44px;
+  --orbiva-input-height: 46px;
+
+  --orbiva-shadow-modal: 0 24px 60px rgba(12, 11, 20, 0.35);
+  --orbiva-overlay: rgba(12, 11, 20, 0.55);
+}
+
+.dark {
+  --orbiva-ink: #ffffff;
+  --orbiva-text2: #c9c6da;
+  --orbiva-muted: #9a96b0;
+  --orbiva-muted-on-tint: #aba7c2;
+
+  /* The accent stays the fill (white text on it); as text it takes the lighter step. */
+  --orbiva-primary-text: var(--t-color-blue11, #a899ff);
+  --orbiva-primary-soft: var(--t-color-blue3, #2a2150);
+
+  --orbiva-neutral-soft: #22212f;
+  --orbiva-column: #1b1a27;
+  --orbiva-page: #0c0b14;
+  --orbiva-surface: #15141f;
+  --orbiva-border: #2e2c40;
+  --orbiva-input-border: #77738c;
+
+  --orbiva-danger: #f97066;
+  --orbiva-warn-bg: #2b2210;
+  --orbiva-warn-border: #5c4a1f;
+  --orbiva-warn-ink: #f5c46b;
+
+  --orbiva-shadow-modal: 0 24px 60px rgba(0, 0, 0, 0.6);
+  --orbiva-overlay: rgba(0, 0, 0, 0.65);
+}
+
+/* Object and app pages (header marked by OrbivaPageHeader): the area behind the content is
+   the page colour, not the card white. */
+[data-page-surface='main']:has([data-orbiva-page-header]) > div > div {
+  background: var(--orbiva-page);
+}
+
+/* While an Orbiva modal (front component marked `:modal`) is open, the dialog backdrop of the
+   page uses the design overlay. */
+body:has([data-orbiva-modal]) {
+  --t-background-overlay-primary: var(--orbiva-overlay);
+}

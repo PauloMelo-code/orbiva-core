@@ -5,6 +5,7 @@ import { isLayoutCustomizationModeEnabledState } from '@/layout-customization/st
 import { useFilteredObjectMetadataItems } from '@/object-metadata/hooks/useFilteredObjectMetadataItems';
 import { RecordIndexPageHeaderTitle } from '@/object-record/record-index/components/RecordIndexPageHeaderTitle';
 import { RecordIndexPageHeaderIcon } from '@/object-record/record-index/components/RecordIndexPageHeaderIcon';
+import { OrbivaPageHeader } from '@/orbiva/page-header/components/OrbivaPageHeader';
 import { useRecordIndexContextOrThrow } from '@/object-record/record-index/contexts/RecordIndexContext';
 import { SidePanelPageTitleSyncEffect } from '@/side-panel/components/SidePanelPageTitleSyncEffect';
 import { SidePanelToggleButton } from '@/side-panel/components/SidePanelToggleButton';
@@ -39,7 +40,7 @@ export const RecordIndexPageHeader = () => {
   );
 
   return (
-    <>
+    <OrbivaPageHeader>
       <SidePanelPageTitleSyncEffect pageTitle={label} />
       <PageCardHeader
         icon={
@@ -61,6 +62,6 @@ export const RecordIndexPageHeader = () => {
           ) : undefined
         }
       />
-    </>
+    </OrbivaPageHeader>
   );
 };

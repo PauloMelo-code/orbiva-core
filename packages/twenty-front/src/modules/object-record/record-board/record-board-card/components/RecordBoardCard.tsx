@@ -23,6 +23,7 @@ import { useAvailableComponentInstanceIdOrThrow } from '@/ui/utilities/state/com
 import { useAtomComponentFamilyStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomComponentFamilyStateValue';
 import { useAtomComponentState } from '@/ui/utilities/state/jotai/hooks/useAtomComponentState';
 import { useAtomComponentStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomComponentStateValue';
+import { OrbivaDealCardFooter } from '@/orbiva/deal-card/components/OrbivaDealCardFooter';
 import { useGetCurrentViewOnly } from '@/views/hooks/useGetCurrentViewOnly';
 import { styled } from '@linaria/react';
 import { useContext } from 'react';
@@ -139,6 +140,7 @@ export const RecordBoardCard = () => {
                 <RecordBoardCardBody />
               </Collapsible.Panel>
             </Collapsible.Root>
+            <OrbivaDealCardFooter recordId={recordId} />
           </RecordCard>
         </StyledCardContainer>
         {!isDragOverlay && (

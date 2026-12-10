@@ -15,6 +15,7 @@ import { useRecordIndexContextOrThrow } from '@/object-record/record-index/conte
 import { recordIndexRecordIdsByGroupComponentFamilyState } from '@/object-record/record-index/states/recordIndexRecordIdsByGroupComponentFamilyState';
 import { getRecordIndexRemoveSortingModalId } from '@/object-record/record-index/utils/getRecordIndexRemoveSortingModalId';
 import { currentRecordSortsComponentState } from '@/object-record/record-sort/states/currentRecordSortsComponentState';
+import { openOrbivaDealStatusForm } from '@/orbiva/deal-forms/utils/openOrbivaDealStatusForm';
 import { useDialog } from '@/ui/layout/dialog/hooks/useDialog';
 import { useAtomComponentFamilyStateCallbackState } from '@/ui/utilities/state/jotai/hooks/useAtomComponentFamilyStateCallbackState';
 import { useAtomComponentStateCallbackState } from '@/ui/utilities/state/jotai/hooks/useAtomComponentStateCallbackState';
@@ -22,7 +23,7 @@ import { useAtomComponentStateCallbackState } from '@/ui/utilities/state/jotai/h
 export const useProcessBoardCardDrop = () => {
   const store = useStore();
   const { selectFieldMetadataItem } = useContext(RecordBoardContext);
-  const { recordIndexId } = useRecordIndexContextOrThrow();
+  const { recordIndexId, objectNameSingular } = useRecordIndexContextOrThrow();
   const { openDialog } = useDialog();
   const { updateDroppedRecordOnBoard } = useUpdateDroppedRecordOnBoard();
 
@@ -80,6 +81,19 @@ export const useProcessBoardCardDrop = () => {
         throw new Error(doNotTranslate('Record group is not defined'));
       }
 
+      if (
+        openOrbivaDealStatusForm({
+          store,
+          objectNameSingular,
+          recordId: draggedRecordId,
+          fieldName: selectFieldMetadataItem.name,
+          value: destinationRecordGroup.value,
+          fieldOptions: selectFieldMetadataItem.options,
+        })
+      ) {
+        return;
+      }
+
       store.set(isRecordBoardDropProcessingCallbackState, true);
 
       try {
@@ -107,6 +121,7 @@ export const useProcessBoardCardDrop = () => {
       store,
       selectFieldMetadataItem,
       recordIndexId,
+      objectNameSingular,
       openDialog,
       updateDroppedRecordOnBoard,
       debouncedUpdateDropProcessing,

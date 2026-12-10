@@ -8,6 +8,7 @@ import { commandMenuItemProgressFamilyState } from '@/command-menu-item/states/c
 import { ContextStoreComponentInstanceContext } from '@/context-store/states/contexts/ContextStoreComponentInstanceContext';
 import { contextStoreTargetedRecordsRuleComponentState } from '@/context-store/states/contextStoreTargetedRecordsRuleComponentState';
 import { computeContextStoreGraphqlFilterFromStore } from '@/context-store/utils/computeContextStoreGraphqlFilterFromStore';
+import { isOrbivaModalFrontComponent } from '@/orbiva/deal-forms/utils/isOrbivaModalFrontComponent';
 import { useOpenFrontComponentInSidePanel } from '@/side-panel/hooks/useOpenFrontComponentInSidePanel';
 import { useAvailableComponentInstanceIdOrThrow } from '@/ui/utilities/state/component-state/hooks/useAvailableComponentInstanceIdOrThrow';
 import { useAtomFamilySelectorValue } from '@/ui/utilities/state/jotai/hooks/useAtomFamilySelectorValue';
@@ -54,14 +55,13 @@ export const useCommandMenuItemClick = ({
 
   const isHeadless =
     isDefined(item.frontComponentId) &&
-    item.frontComponent?.isHeadless === true;
+    (item.frontComponent?.isHeadless === true ||
+      isOrbivaModalFrontComponent(item.frontComponent));
 
   const isEngineCommand =
     isDefined(item.engineComponentKey) && !isDefined(item.frontComponentId);
 
-  const isFrontComponent =
-    isDefined(item.frontComponentId) &&
-    item.frontComponent?.isHeadless !== true;
+  const isFrontComponent = isDefined(item.frontComponentId) && !isHeadless;
 
   const shouldMountCommand = isHeadless || isEngineCommand;
 
