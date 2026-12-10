@@ -16,6 +16,7 @@ import { RecordFieldComponentInstanceContext } from '@/object-record/record-fiel
 import { useRecordIndexContextOrThrow } from '@/object-record/record-index/contexts/RecordIndexContext';
 import { RecordInlineCell } from '@/object-record/record-inline-cell/components/RecordInlineCell';
 import { getRecordFieldInputInstanceId } from '@/object-record/utils/getRecordFieldInputId';
+import { useIsOrbivaDealCardFieldHidden } from '@/orbiva/deal-card/hooks/useIsOrbivaDealCardFieldHidden';
 import { useAtomComponentSelectorValue } from '@/ui/utilities/state/jotai/hooks/useAtomComponentSelectorValue';
 import { useSetAtomComponentState } from '@/ui/utilities/state/jotai/hooks/useSetAtomComponentState';
 import { useContext } from 'react';
@@ -65,6 +66,7 @@ export const RecordBoardCardBody = () => {
   };
 
   const restrictedFieldNames = useRecordRestrictedFieldNames(recordId);
+  const isOrbivaDealCardFieldHidden = useIsOrbivaDealCardFieldHidden(recordId);
 
   return (
     <RecordCardBodyContainer>
@@ -80,6 +82,10 @@ export const RecordBoardCardBody = () => {
           !isDefined(correspondingFieldDefinition) ||
           !isDefined(fieldMetadataItem)
         ) {
+          return null;
+        }
+
+        if (isOrbivaDealCardFieldHidden(correspondingFieldDefinition)) {
           return null;
         }
 

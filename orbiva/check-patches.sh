@@ -138,6 +138,8 @@ check "board-look-column-title"   packages/twenty-front/src/modules/object-recor
 check "board-look-column-body-still-marked"   packages/twenty-front/src/modules/object-record/record-board/record-board-column/components/RecordBoardColumn.tsx   "data-record-board-column-id={recordBoardColumnId}"
 check "board-look-card-still-marked"   packages/twenty-front/src/modules/object-record/record-board/record-board-card/components/RecordBoardCard.tsx   "data-active={isRecordBoardCardActive}"
 # The card quick action buttons rely on the drag sensor ignoring buttons.
+# Opportunity cards skip empty field rows (modules/orbiva/deal-card/hooks/useIsOrbivaDealCardFieldHidden.ts).
+check "card-empty-fields-hidden"   packages/twenty-front/src/modules/object-record/record-board/record-board-card/components/RecordBoardCardBody.tsx   "if (isOrbivaDealCardFieldHidden(correspondingFieldDefinition)) {"
 check "card-quick-actions-no-drag"   packages/twenty-front/src/modules/ui/utilities/drag-and-drop/utils/shouldPreventDragActivation.ts   "'button:not([disabled])',"
 # The modal overlay replaces the variable the dialog backdrop paints with.
 check "modal-overlay-variable"   packages/twenty-ui/src/primitives/surfaces/internal/Dialog.module.scss   "background: var(--t-background-overlay-primary);"

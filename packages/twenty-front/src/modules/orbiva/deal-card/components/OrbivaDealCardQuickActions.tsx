@@ -10,8 +10,9 @@ import { isOrbivaModalFrontComponent } from '@/orbiva/deal-forms/utils/isOrbivaM
 import { openOrbivaFrontComponentModal } from '@/orbiva/deal-forms/utils/openOrbivaFrontComponentModal';
 import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
 
-// Action row of the approved card (Leads.dc.html): top rule, 44px icon buttons pulled in by
-// a negative margin so the row reads 32px tall.
+// Action row of the approved card (Leads.dc.html): top rule, 44px tall buttons pulled in by
+// a negative margin so the row reads 32px tall. The button shows its label ("Próximo passo",
+// contained in the accessible name) in the accent text colour.
 const StyledQuickActions = styled.div`
   border-top: 1px solid var(--orbiva-border);
   display: flex;
@@ -25,18 +26,21 @@ const StyledQuickActionButton = styled.button`
   background: transparent;
   border: 0;
   border-radius: var(--orbiva-radius-control);
-  color: var(--orbiva-muted);
+  color: var(--orbiva-primary-text);
   cursor: pointer;
   display: flex;
+  font-family: var(--orbiva-font-body);
+  font-size: var(--orbiva-font-size-13);
+  font-weight: 600;
+  gap: 6px;
   height: 44px;
   justify-content: center;
-  margin: -6px -4px;
-  padding: 0;
-  width: 44px;
+  margin: -6px -10px;
+  min-width: 44px;
+  padding: 0 10px;
 
   &:hover {
-    background: var(--orbiva-neutral-soft);
-    color: var(--orbiva-ink);
+    background: var(--orbiva-primary-soft);
   }
 
   &:focus-visible {
@@ -88,10 +92,10 @@ export const OrbivaDealCardQuickActions = ({
       <StyledQuickActionButton
         type="button"
         aria-label={`Agendar próximo passo com ${recordName}`}
-        title="Agendar próximo passo"
         onClick={handleScheduleClick}
       >
         <IconCalendarEvent size={18} stroke={1.8} aria-hidden />
+        Próximo passo
       </StyledQuickActionButton>
     </StyledQuickActions>
   );
