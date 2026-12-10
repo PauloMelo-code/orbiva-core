@@ -18,5 +18,6 @@ export const useIsOrbivaDealCardFieldHidden = (recordId: string) => {
       objectNameSingular: objectMetadataItem?.nameSingular ?? '',
       fieldDefinition,
       fieldValue: record?.[fieldDefinition.metadata.fieldName],
+      fieldName: fieldDefinition.metadata.fieldName,
     });
 };

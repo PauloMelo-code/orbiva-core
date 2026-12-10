@@ -14,6 +14,12 @@
   height: 64px;
 }
 
+/* Each column header sits in a sortable cell: the cell grows, the header fills it. */
+[data-orbiva-board] > [id^='record-board-header-'] > div:has(> [data-orbiva-board-column-header]) {
+  flex: 1 1 0;
+  min-width: calc(var(--record-board-column-width, 200px) + 22px);
+}
+
 /* Header and body of a column are two elements in different rows. Both paint the same tinted
    box, 7px in from each side (14px between columns), so they read as one rounded column. */
 [data-orbiva-board] [data-orbiva-board-column-header],
@@ -21,9 +27,12 @@
   background: transparent;
   border-left: 0;
   isolation: isolate;
-  /* 22px wider than the chosen column width: the gap and the inner padding do not narrow
-     the cards. */
-  max-width: calc(var(--record-board-column-width, 200px) + 22px);
+  /* At least 22px wider than the chosen column width (the gap and the inner padding do not
+     narrow the cards), and growing to share the board's width as in the approved board. The
+     header row and the body row have the same width and the same number of growing columns
+     (the header's drop slots take no width), so header and body stay aligned. */
+  flex: 1 1 0;
+  max-width: none;
   min-width: calc(var(--record-board-column-width, 200px) + 22px);
   padding-left: 19px;
   padding-right: 19px;
@@ -180,4 +189,64 @@
 [data-orbiva-board] [data-selectable-id] [data-active] div[data-base-ui-tooltip-trigger] > div,
 [data-orbiva-board] [data-selectable-id] [data-active] [id^='record-board-card-'] div:not(:has(*)) {
   color: var(--orbiva-muted);
+}
+
+/* Opportunity columns: "7 leads · R$ 4.130" (OrbivaBoardColumnSummary) replaces Twenty's
+   single aggregate button, the second element of the title block. */
+[data-orbiva-board]
+  [data-orbiva-board-column-title]:has([data-orbiva-column-summary])
+  > :nth-child(2) {
+  display: none;
+}
+
+/* Opportunity cards (Leads.dc.html): contact's name over the deal name, the value on the title
+   row at the right, the selection checkbox at the right end of the action row. */
+[data-orbiva-board] [data-selectable-id] [data-active]:has([data-orbiva-deal-actions]),
+[data-orbiva-board] [data-selectable-id] [data-active]:has([id^='record-board-card-'][id$='-amount']) {
+  position: relative;
+}
+
+[data-orbiva-board] [data-selectable-id] [data-active] > :first-child > div:has(> [data-orbiva-deal-subtitle]) {
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+[data-orbiva-board]
+  [data-selectable-id]
+  [data-active]:has([id^='record-board-card-'][id$='-amount'])
+  > :first-child {
+  padding-right: 84px;
+}
+
+[data-orbiva-board]
+  [data-selectable-id]
+  [data-active]
+  div:has(> div > [id^='record-board-card-'][id$='-amount']) {
+  max-width: 80px;
+  position: absolute;
+  right: 12px;
+  top: 12px;
+}
+
+[data-orbiva-board]
+  [data-selectable-id]
+  [data-active]
+  div:has(> [id^='record-board-card-'][id$='-amount'])
+  > :first-child {
+  display: none;
+}
+
+[data-orbiva-board] [id^='record-board-card-'][id$='-amount'] div:has(> span) {
+  justify-content: flex-end;
+}
+
+[data-orbiva-board]
+  [data-selectable-id]
+  [data-active]:has([data-orbiva-deal-actions])
+  .checkbox-container {
+  bottom: 22px;
+  position: absolute;
+  right: 14px;
 }

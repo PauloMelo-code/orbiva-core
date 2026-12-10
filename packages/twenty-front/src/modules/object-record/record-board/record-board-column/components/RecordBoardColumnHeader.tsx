@@ -15,6 +15,7 @@ import { isRecordBoardViewSettingsReadOnlyComponentState } from '@/object-record
 import { hasAnySoftDeleteFilterOnViewComponentSelector } from '@/object-record/record-filter/states/hasAnySoftDeleteFilterOnView';
 import { RecordGroupAggregateDropdown } from '@/object-record/record-group/components/RecordGroupAggregateDropdown';
 import { RecordGroupChip } from '@/object-record/record-group/components/RecordGroupChip';
+import { OrbivaBoardColumnSummary } from '@/orbiva/leads-bar/components/OrbivaBoardColumnSummary';
 import { recordIndexAggregateDisplayLabelComponentState } from '@/object-record/record-index/states/recordIndexAggregateDisplayLabelComponentState';
 import { recordIndexAggregateDisplayValueForGroupValueComponentFamilyState } from '@/object-record/record-index/states/recordIndexAggregateDisplayValueForGroupValueComponentFamilyState';
 import { RecordTableWidgetContext } from '@/object-record/record-table-widget/contexts/RecordTableWidgetContext';
@@ -269,6 +270,7 @@ export const RecordBoardColumnHeader = () => {
                   aggregateLabel={recordIndexAggregateDisplayLabel}
                 />
               </StyledAggregateDropdownContainer>
+              <OrbivaBoardColumnSummary groupValue={columnDefinition.value} />
             </StyledLeftContainer>
             {!isRecordBoardViewSettingsReadOnly && (
               <StyledHeaderActions

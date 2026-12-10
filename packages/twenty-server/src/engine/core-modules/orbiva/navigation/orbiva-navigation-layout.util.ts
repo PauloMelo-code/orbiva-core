@@ -2,6 +2,7 @@ import { msg } from '@lingui/core/macro';
 import { isDefined } from 'twenty-shared/utils';
 import { v4 } from 'uuid';
 
+import { computeOrbivaHiddenNavigationItemOperations } from 'src/engine/core-modules/orbiva/navigation/orbiva-navigation-board-items.util';
 import { createEmptyFlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/constant/create-empty-flat-entity-maps.constant';
 import { type FlatNavigationMenuItemMaps } from 'src/engine/metadata-modules/flat-navigation-menu-item/types/flat-navigation-menu-item-maps.type';
 import { type FlatNavigationMenuItem } from 'src/engine/metadata-modules/flat-navigation-menu-item/types/flat-navigation-menu-item.type';
@@ -162,15 +163,26 @@ export const applyOrbivaNavigationLayoutToMaps = ({
     byUserWorkspaceIdAndParentId: {},
   };
 
-  for (const flatNavigationMenuItem of [
+  const laidOutItems = [
     ...flatEntityToCreate,
     ...navigationMenuItems.map(
       (item) =>
         updatedItemByUniversalIdentifier.get(item.universalIdentifier) ?? item,
     ),
-  ]) {
+  ];
+  // Items the board does not have start switched off (orbiva-navigation-board-items).
+  const hiddenItemByUniversalIdentifier = new Map(
+    computeOrbivaHiddenNavigationItemOperations({
+      navigationMenuItems: laidOutItems,
+      twentyStandardApplicationId: context.twentyStandardApplicationId,
+      now: context.now,
+    }).map((item) => [item.universalIdentifier, item]),
+  );
+
+  for (const item of laidOutItems) {
     addFlatNavigationMenuItemToMapsAndUpdateIndex({
-      flatNavigationMenuItem,
+      flatNavigationMenuItem:
+        hiddenItemByUniversalIdentifier.get(item.universalIdentifier) ?? item,
       flatNavigationMenuItemMaps: result,
     });
   }

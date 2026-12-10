@@ -11,6 +11,7 @@ import { computeRecordGroupOptionsFilter } from '@/object-record/record-group/ut
 import { useRecordIndexContextOrThrow } from '@/object-record/record-index/contexts/RecordIndexContext';
 import { recordIndexGroupFieldMetadataItemComponentState } from '@/object-record/record-index/states/recordIndexGroupFieldMetadataComponentState';
 import { currentRecordSortsComponentState } from '@/object-record/record-sort/states/currentRecordSortsComponentState';
+import { withOrbivaDealCardGqlFields } from '@/orbiva/deal-card/utils/withOrbivaDealCardGqlFields';
 import { getOrbivaDealCardFieldMetadataIds } from '@/orbiva/deal-card/utils/getOrbivaDealCardFieldMetadataIds';
 import { useAtomComponentSelectorValue } from '@/ui/utilities/state/jotai/hooks/useAtomComponentSelectorValue';
 import { useAtomComponentStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomComponentStateValue';
@@ -70,7 +71,10 @@ export const useRecordIndexGroupCommonQueryVariables = () => {
     recordIndexGroupFieldMetadataItemComponentState,
   );
 
-  const recordGqlFields = useRelevantRecordsGqlFields({
+  const recordGqlFields = withOrbivaDealCardGqlFields({
+    objectNameSingular: objectMetadataItem.nameSingular,
+    objectMetadataItems,
+    recordGqlFields: useRelevantRecordsGqlFields({
     objectMetadataItem,
     additionalFieldMetadataIds: [
       recordIndexGroupFieldMetadataItem?.id,
@@ -79,6 +83,7 @@ export const useRecordIndexGroupCommonQueryVariables = () => {
         fields: objectMetadataItem.readableFields,
       }),
     ],
+    }),
   });
 
   const recordGroupDefinitions = useAtomComponentSelectorValue(

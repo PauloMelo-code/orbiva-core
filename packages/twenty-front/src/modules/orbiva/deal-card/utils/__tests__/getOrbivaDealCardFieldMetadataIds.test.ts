@@ -5,12 +5,14 @@ describe('getOrbivaDealCardFieldMetadataIds', () => {
     { id: 'name-id', name: 'name' },
     { id: 'status-id', name: 'dealStatus' },
     { id: 'next-id', name: 'nextStepAt' },
+    { id: 'title-id', name: 'nextStepTitle' },
+    { id: 'contact-id', name: 'pointOfContact' },
   ];
 
-  it('asks for the status and the next step of an opportunity board', () => {
+  it('asks for the status, the next step and the contact of an opportunity board', () => {
     expect(
       getOrbivaDealCardFieldMetadataIds({ nameSingular: 'opportunity', fields }),
-    ).toEqual(['status-id', 'next-id']);
+    ).toEqual(['status-id', 'next-id', 'title-id', 'contact-id']);
   });
 
   it('asks for nothing elsewhere or without the app fields', () => {

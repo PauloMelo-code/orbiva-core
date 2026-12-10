@@ -143,6 +143,35 @@ check "card-empty-fields-hidden"   packages/twenty-front/src/modules/object-reco
 check "card-quick-actions-no-drag"   packages/twenty-front/src/modules/ui/utilities/drag-and-drop/utils/shouldPreventDragActivation.ts   "'button:not([disabled])',"
 # The modal overlay replaces the variable the dialog backdrop paints with.
 check "modal-overlay-variable"   packages/twenty-ui/src/primitives/surfaces/internal/Dialog.module.scss   "background: var(--t-background-overlay-primary);"
+# Board shell (orbiva.19): sidebar top, footer link and unanswered badge; header subtitle,
+# "Novo lead" and avatar; Leads filter row, column totals and card title; sidebar items the
+# board does not have, switched off by the standard builder and an upgrade command.
+check "sidebar-board-header"   packages/twenty-front/src/modules/navigation/components/AppNavigationDrawer.tsx   "header={<OrbivaNavigationDrawerHeader />}"
+check "sidebar-board-fixed-rows"   packages/twenty-front/src/modules/navigation/components/AppNavigationDrawer.tsx   "<OrbivaNavigationDrawerFixedRows />"
+check "sidebar-board-footer"   packages/twenty-front/src/modules/navigation/components/AppNavigationDrawer.tsx   "<OrbivaNavigationDrawerFooter />"
+check "sidebar-settings-section-in-footer"   packages/twenty-front/src/modules/navigation-menu-item/display/containers/components/NavigationMenuSectionList.tsx   "sections.filter(isOrbivaListedNavigationSection)"
+check "sidebar-unanswered-badge"   packages/twenty-front/src/modules/navigation-menu-item/display/page-layout/components/NavigationMenuItemPageLayoutDisplay.tsx   "trailingIcon={getOrbivaNavigationItemTrailing(item)}"
+# The footer and the strip it replaces rely on the drawer's mode switch and the section container type.
+check "sidebar-board-tab-switch-still-wired"   packages/twenty-front/src/modules/navigation/hooks/useSwitchNavigationDrawerTab.ts   "navigateSettings(SettingsPath.ProfilePage);"
+check "sidebar-board-items-upgrade"   packages/twenty-server/src/database/commands/upgrade-version-command/2-63/2-63-upgrade-version-command.module.ts   "    OrbivaNavigationBoardItemsCommand,"
+check "sidebar-board-items-new-workspaces"   packages/twenty-server/src/engine/core-modules/orbiva/navigation/orbiva-navigation-layout.util.ts   "computeOrbivaHiddenNavigationItemOperations({"
+check "page-header-index-subtitle"   packages/twenty-front/src/modules/object-record/record-index/components/RecordIndexPageHeader.tsx   "tag={<OrbivaRecordIndexHeaderSubtitle />}"
+check "page-header-index-new-lead"   packages/twenty-front/src/modules/object-record/record-index/components/RecordIndexPageHeader.tsx   "<OrbivaRecordIndexNewLeadButton />"
+check "page-header-index-user-menu"   packages/twenty-front/src/modules/object-record/record-index/components/RecordIndexPageHeader.tsx   "<OrbivaUserMenu />"
+check "page-header-index-create-hidden"   packages/twenty-front/src/modules/command-menu-item/components/RecordIndexCommandMenu.tsx   "hiddenEngineComponentKey={orbivaHiddenCommandKey}"
+check "page-header-app-copy"   packages/twenty-front/src/pages/page-layout/StandalonePageHeader.tsx   "useOrbivaStandalonePageHeader(navigationMenuItem)"
+check "page-header-app-subtitle"   packages/twenty-front/src/pages/page-layout/StandalonePageHeader.tsx   "tag={<OrbivaPageHeaderSubtitle text={orbivaHeader.subtitle} />}"
+check "page-header-app-actions"   packages/twenty-front/src/pages/page-layout/StandalonePageHeader.tsx   "<OrbivaUserMenu />"
+# The page header subtitle is the PageCardHeader tag, drawn after the title.
+check "page-header-tag-still-rendered"   packages/twenty-front/src/modules/ui/layout/page/components/PageCardHeader.tsx   "{tag}"
+check "leads-filter-row"   packages/twenty-front/src/modules/object-record/record-index/components/RecordIndexViewBar.tsx   "<OrbivaLeadsViewBar"
+check "leads-column-totals"   packages/twenty-front/src/modules/object-record/record-board/record-board-column/components/RecordBoardColumnHeader.tsx   "<OrbivaBoardColumnSummary groupValue={columnDefinition.value} />"
+check "deal-card-title"   packages/twenty-front/src/modules/object-record/record-board/record-board-card/components/RecordBoardCardHeader.tsx   "...getOrbivaDealCardChipProps({"
+check "deal-card-subtitle"   packages/twenty-front/src/modules/object-record/record-board/record-board-card/components/RecordBoardCardHeader.tsx   "<OrbivaDealCardSubtitle recordId={recordId} />"
+check "deal-card-contact-phone"   packages/twenty-front/src/modules/object-record/record-index/hooks/useRecordIndexGroupCommonQueryVariables.ts   "withOrbivaDealCardGqlFields({"
+# The card checkbox moves by its class name; the modal frame keys on the dialog viewport test id.
+check "deal-card-checkbox-class"   packages/twenty-front/src/modules/object-record/record-board/record-board-card/components/RecordBoardCardHeader.tsx   'className="checkbox-container"'
+check "modal-viewport-test-id"   packages/twenty-front/src/modules/ui/layout/dialog/components/DialogInstance.tsx   'data-testid="dialog-viewport"'
 if [ "$(grep -c "ENV THREADS_WORKER_INIT_TIMEOUT=120000" packages/twenty-docker/twenty/Dockerfile)" != "2" ]; then
   echo "MISSING PATCH: build-worker-timeout (Dockerfile must set it in both build stages)"; fail=1
 fi

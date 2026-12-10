@@ -1,11 +1,11 @@
 import { GettingStartedSidebarCard } from '@/getting-started/components/GettingStartedSidebarCard';
 import { useIsSettingsDrawer } from '@/navigation/hooks/useIsSettingsDrawer';
 
-import { MainNavigationDrawerFixedRows } from '@/navigation/components/MainNavigationDrawerFixedRows';
 import { MainNavigationDrawerContent } from '@/navigation/components/MainNavigationDrawerContent';
 import { MainNavigationDrawerContextMenu } from '@/navigation/components/MainNavigationDrawerContextMenu';
-import { MainNavigationDrawerTabSwitcher } from '@/navigation/components/MainNavigationDrawerTabSwitcher';
-import { NavigationDrawerHeader } from '@/navigation/components/NavigationDrawerHeader';
+import { OrbivaNavigationDrawerFixedRows } from '@/orbiva/sidebar/components/OrbivaNavigationDrawerFixedRows';
+import { OrbivaNavigationDrawerFooter } from '@/orbiva/sidebar/components/OrbivaNavigationDrawerFooter';
+import { OrbivaNavigationDrawerHeader } from '@/orbiva/sidebar/components/OrbivaNavigationDrawerHeader';
 import { NavigationDrawerModeTransition } from '@/navigation/components/NavigationDrawerModeTransition';
 import { SettingsNavigationDrawerContent } from '@/navigation/components/SettingsNavigationDrawerContent';
 import { NavigationDrawer } from '@/ui/navigation/navigation-drawer/components/NavigationDrawer';
@@ -28,13 +28,12 @@ export const AppNavigationDrawer = ({
   }
 
   return (
-    <NavigationDrawer className={className} header={<NavigationDrawerHeader />}>
+    <NavigationDrawer className={className} header={<OrbivaNavigationDrawerHeader />}>
       <MainNavigationDrawerContextMenu>
         {/* Mobile switches modes from the bottom navigation bar instead. */}
         {!isMobile && (
           <NavigationDrawerFixedContent>
-            <MainNavigationDrawerTabSwitcher />
-            <MainNavigationDrawerFixedRows />
+            <OrbivaNavigationDrawerFixedRows />
           </NavigationDrawerFixedContent>
         )}
 
@@ -47,6 +46,7 @@ export const AppNavigationDrawer = ({
         </NavigationDrawerModeTransition>
       </MainNavigationDrawerContextMenu>
       {!isSettingsDrawer && <GettingStartedSidebarCard />}
+      <OrbivaNavigationDrawerFooter />
     </NavigationDrawer>
   );
 };

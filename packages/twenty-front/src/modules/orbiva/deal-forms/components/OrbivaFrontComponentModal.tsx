@@ -58,6 +58,26 @@ export const OrbivaFrontComponentModal = ({
         }
   ) as CSSProperties;
 
+  // The content area the modal dims and centres in (orbiva-theme.css): right of the sidebar,
+  // under the page header. Measured once per opening; without a main page, the whole window.
+  useEffect(() => {
+    const surface = document.querySelector('[data-page-surface="main"]');
+    const header = surface?.querySelector('[data-orbiva-page-header] > div');
+    const root = document.documentElement.style;
+    const left = surface?.getBoundingClientRect().left ?? 0;
+    const top = header
+      ? header.getBoundingClientRect().bottom
+      : (surface?.getBoundingClientRect().top ?? 0);
+
+    root.setProperty('--orbiva-modal-area-left', `${Math.max(0, left)}px`);
+    root.setProperty('--orbiva-modal-area-top', `${Math.max(0, top)}px`);
+
+    return () => {
+      root.removeProperty('--orbiva-modal-area-left');
+      root.removeProperty('--orbiva-modal-area-top');
+    };
+  }, []);
+
   useEffect(() => {
     openDialog(dialogId);
 

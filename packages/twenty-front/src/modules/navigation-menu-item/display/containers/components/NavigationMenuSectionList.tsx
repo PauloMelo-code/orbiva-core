@@ -8,6 +8,7 @@ import { NavigationMenuEditableSection } from '@/navigation-menu-item/display/co
 import { NavigationMenuSection } from '@/navigation-menu-item/display/containers/components/NavigationMenuSection';
 import { useWorkspaceNavigationMenuContainers } from '@/navigation-menu-item/display/hooks/useWorkspaceNavigationMenuContainers';
 import { NavigationMenuAddSectionButton } from '@/navigation-menu-item/edit/components/NavigationMenuAddSectionButton';
+import { useIsOrbivaListedNavigationSection } from '@/orbiva/sidebar/hooks/useIsOrbivaListedNavigationSection';
 import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
 
 type NavigationMenuSectionListProps = {
@@ -24,6 +25,7 @@ export const NavigationMenuSectionList = ({
   const isLayoutCustomizationModeEnabled = useAtomStateValue(
     isLayoutCustomizationModeEnabledState,
   );
+  const isOrbivaListedNavigationSection = useIsOrbivaListedNavigationSection();
 
   if (isLayoutCustomizationModeEnabled) {
     return (
@@ -45,7 +47,7 @@ export const NavigationMenuSectionList = ({
 
   return (
     <>
-      {sections.map((section) =>
+      {sections.filter(isOrbivaListedNavigationSection).map((section) =>
         isNavigationMenuItemBuiltInSection(section) ? (
           <NavigationMenuBuiltInSection key={section.id} section={section} />
         ) : (

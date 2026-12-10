@@ -121,3 +121,18 @@
 body:has([data-orbiva-modal]) {
   --t-background-overlay-primary: var(--orbiva-overlay);
 }
+
+/* Desktop (board ModalVenda/ModalPerdido/ModalProximoPasso): only the content area under the
+   page header is dimmed and the modal is centred in it; the sidebar and the header stay lit.
+   The full-screen backdrop stays, transparent, so clicks outside still land on it. The area's
+   top and left are measured when the modal opens (OrbivaFrontComponentModal). */
+@media (min-width: 768px) {
+  body:has([data-orbiva-modal]) {
+    --t-background-overlay-primary: transparent;
+  }
+
+  [data-testid='dialog-viewport']:has(> [data-orbiva-modal]) {
+    background: var(--orbiva-overlay);
+    inset: var(--orbiva-modal-area-top, 0px) 0 0 var(--orbiva-modal-area-left, 0px);
+  }
+}

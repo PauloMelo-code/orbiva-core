@@ -7,7 +7,8 @@ import { MOBILE_VIEWPORT } from 'twenty-ui/theme';
 // child of the left block when the title is not centred), whose leading svg is the page icon.
 // If upstream changes that markup the header falls back to Twenty's 48px bar.
 // Approved board (Orbiva docs/fase-1/desenhos/Main.dc.html): 84px white header, padding
-// 20/28, bottom border, title Sora 24/600 with -0.02em, no icon.
+// 20/28, bottom border, title Sora 24/600 with -0.02em over the subtitle (the PageCardHeader
+// `tag`), no icon.
 const StyledOrbivaPageHeader = styled.div`
   display: contents;
 
@@ -19,11 +20,29 @@ const StyledOrbivaPageHeader = styled.div`
   }
 
   & > div > div:first-child > div:last-child {
+    align-items: flex-start;
     color: var(--orbiva-ink);
+    flex-direction: column;
     font-family: var(--orbiva-font-display);
     font-size: var(--orbiva-font-size-24);
     font-weight: 600;
+    gap: 2px;
     letter-spacing: -0.02em;
+    min-width: 0;
+  }
+
+  /* Right side, 10px apart: Twenty's page actions (their growing pinned row first), then the
+     board's primary action, the pending bell and the avatar at the end. */
+  & > div > div:last-child {
+    gap: 10px;
+  }
+
+  & [data-orbiva-new-lead] {
+    order: 1;
+  }
+
+  & [data-orbiva-user-menu] {
+    order: 3;
   }
 
   & > div > div:first-child > div:last-child > svg:first-child {
@@ -38,6 +57,10 @@ const StyledOrbivaPageHeader = styled.div`
 
     & > div > div:first-child > div:last-child {
       font-size: 20px;
+    }
+
+    & [data-orbiva-page-subtitle] {
+      display: none;
     }
   }
 `;

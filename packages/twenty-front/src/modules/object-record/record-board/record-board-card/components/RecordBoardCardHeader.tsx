@@ -2,6 +2,10 @@ import { RecordBoardContext } from '@/object-record/record-board/contexts/Record
 import { RecordBoardCardContext } from '@/object-record/record-board/record-board-card/contexts/RecordBoardCardContext';
 import { isRecordSelectedComponentFamilyState } from '@/object-record/record-selection/states/isRecordSelectedComponentFamilyState';
 import { useToggleRecordSelection } from '@/object-record/record-selection/hooks/useToggleRecordSelection';
+import {
+  getOrbivaDealCardChipProps,
+  OrbivaDealCardSubtitle,
+} from '@/orbiva/deal-card/components/OrbivaDealCardTitle';
 import { RecordChip } from '@/object-record/components/RecordChip';
 import { useActiveRecordBoardCard } from '@/object-record/record-board/hooks/useActiveRecordBoardCard';
 import { useFocusedRecordBoardCard } from '@/object-record/record-board/hooks/useFocusedRecordBoardCard';
@@ -87,7 +91,10 @@ export const RecordBoardCardHeader = () => {
           {isDefined(recordStore) && (
             <RecordChip
               objectNameSingular={objectMetadataItem.nameSingular}
-              record={recordStore}
+              {...getOrbivaDealCardChipProps({
+                record: recordStore,
+                objectNameSingular: objectMetadataItem.nameSingular,
+              })}
               variant="ghost"
               onClick={() => {
                 activateBoardCard({ rowIndex, columnIndex });
@@ -98,6 +105,7 @@ export const RecordBoardCardHeader = () => {
             />
           )}
         </StopPropagationContainer>
+        <OrbivaDealCardSubtitle recordId={recordId} />
       </StyledRecordChipContainer>
 
       {isCompactModeActive && (

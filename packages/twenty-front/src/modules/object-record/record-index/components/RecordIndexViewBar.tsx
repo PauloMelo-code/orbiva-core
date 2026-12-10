@@ -3,6 +3,7 @@ import { RecordIndexViewBarEffect } from '@/object-record/record-index/component
 import { useRecordIndexContextOrThrow } from '@/object-record/record-index/contexts/RecordIndexContext';
 import { useHasCurrentViewNonReadableFields } from '@/object-record/record-index/hooks/useHasCurrentViewNonReadableFields';
 import { recordIndexViewTypeState } from '@/object-record/record-index/states/recordIndexViewTypeState';
+import { OrbivaLeadsViewBar } from '@/orbiva/leads-bar/components/OrbivaLeadsViewBar';
 import { SpreadsheetImportProvider } from '@/spreadsheet-import/provider/components/SpreadsheetImportProvider';
 import { useAtomComponentStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomComponentStateValue';
 import { ViewBar } from '@/views/components/ViewBar';
@@ -21,9 +22,8 @@ export const RecordIndexViewBar = () => {
 
   return (
     <SpreadsheetImportProvider>
-      <ViewBar
+      <OrbivaLeadsViewBar
         isReadOnly={hasCurrentViewNonReadableFields}
-        viewBarId={recordIndexId}
         optionsDropdownButton={
           <ObjectOptionsDropdown
             recordIndexId={recordIndexId}
@@ -31,7 +31,15 @@ export const RecordIndexViewBar = () => {
             viewType={recordIndexViewType ?? ViewType.TABLE}
           />
         }
-      />
+      >
+        {(optionsDropdownButton) => (
+          <ViewBar
+            isReadOnly={hasCurrentViewNonReadableFields}
+            viewBarId={recordIndexId}
+            optionsDropdownButton={optionsDropdownButton}
+          />
+        )}
+      </OrbivaLeadsViewBar>
       <RecordIndexViewBarEffect
         objectNamePlural={objectNamePlural}
         viewBarId={recordIndexId}

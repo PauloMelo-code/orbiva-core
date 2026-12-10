@@ -6,6 +6,9 @@ import { useFilteredObjectMetadataItems } from '@/object-metadata/hooks/useFilte
 import { RecordIndexPageHeaderTitle } from '@/object-record/record-index/components/RecordIndexPageHeaderTitle';
 import { RecordIndexPageHeaderIcon } from '@/object-record/record-index/components/RecordIndexPageHeaderIcon';
 import { OrbivaPageHeader } from '@/orbiva/page-header/components/OrbivaPageHeader';
+import { OrbivaRecordIndexHeaderSubtitle } from '@/orbiva/page-header/components/OrbivaRecordIndexHeaderSubtitle';
+import { OrbivaRecordIndexNewLeadButton } from '@/orbiva/page-header/components/OrbivaNewLeadButton';
+import { OrbivaUserMenu } from '@/orbiva/page-header/components/OrbivaUserMenu';
 import { useRecordIndexContextOrThrow } from '@/object-record/record-index/contexts/RecordIndexContext';
 import { SidePanelPageTitleSyncEffect } from '@/side-panel/components/SidePanelPageTitleSyncEffect';
 import { SidePanelToggleButton } from '@/side-panel/components/SidePanelToggleButton';
@@ -52,12 +55,15 @@ export const RecordIndexPageHeader = () => {
             numberOfSelectedRecords={contextStoreNumberOfSelectedRecords}
           />
         }
+        tag={<OrbivaRecordIndexHeaderSubtitle />}
         actionButton={
           isDefined(contextStoreCurrentViewId) ? (
             <>
+              <OrbivaRecordIndexNewLeadButton />
               <RecordIndexCommandMenu />
               {!isLayoutCustomizationModeEnabled &&
                 workspaceSurface.type === 'main' && <SidePanelToggleButton />}
+              {workspaceSurface.type === 'main' && <OrbivaUserMenu />}
             </>
           ) : undefined
         }

@@ -10,6 +10,7 @@ import { CopyPageLayoutWidgetRulesToConditionalAvailabilityCommand } from 'src/d
 import { ApplicationModule } from 'src/engine/core-modules/application/application.module';
 import { FeatureFlagModule } from 'src/engine/core-modules/feature-flag/feature-flag.module';
 import { OrbivaFunnelCardCommand } from 'src/engine/core-modules/orbiva/funnel-card/orbiva-funnel-card.command';
+import { OrbivaNavigationBoardItemsCommand } from 'src/engine/core-modules/orbiva/navigation/orbiva-navigation-board-items.command';
 import { OrbivaNavigationLayoutCommand } from 'src/engine/core-modules/orbiva/navigation/orbiva-navigation-layout.command';
 import { WorkspaceSchemaManagerModule } from 'src/engine/twenty-orm/workspace-schema-manager/workspace-schema-manager.module';
 import { WorkspaceCacheModule } from 'src/engine/workspace-cache/workspace-cache.module';
@@ -33,6 +34,7 @@ import { WorkspaceMigrationModule } from 'src/engine/workspace-manager/workspace
     CopyPageLayoutWidgetRulesToConditionalAvailabilityCommand,
     OrbivaNavigationLayoutCommand,
     OrbivaFunnelCardCommand,
+    OrbivaNavigationBoardItemsCommand,
   ],
 })
 export class V2_63_UpgradeVersionCommandModule {}

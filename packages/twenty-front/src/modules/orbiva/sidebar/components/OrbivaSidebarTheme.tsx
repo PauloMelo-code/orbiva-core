@@ -63,6 +63,13 @@ const StyledSidebar = styled.div`
     width: 20px;
   }
 
+  /* Under the board's top (OrbivaNavigationDrawerHeader) the drawer content keeps the board's
+     14px from both sides, so the rows line up with the account card and the search field. */
+  & [data-orbiva-sidebar-header] + div {
+    padding-left: 14px;
+    padding-right: 12px;
+  }
+
   & .navigation-drawer-item svg.tabler-icon {
     stroke: currentColor;
   }

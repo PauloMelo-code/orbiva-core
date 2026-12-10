@@ -31,4 +31,15 @@ describe('isOrbivaDealCardFieldHidden', () => {
       }),
     ).toBe(false);
   });
+
+  it('leaves the next step date to the card footer', () => {
+    expect(
+      isOrbivaDealCardFieldHidden({
+        objectNameSingular: 'opportunity',
+        fieldDefinition: dateTime,
+        fieldValue: '2026-12-20T13:00:00.000Z',
+        fieldName: 'nextStepAt',
+      }),
+    ).toBe(true);
+  });
 });

@@ -4,6 +4,7 @@ import { isLayoutCustomizationModeEnabledState } from '@/layout-customization/st
 import { NavigationMenuItemIcon } from '@/navigation-menu-item/display/components/NavigationMenuItemIcon';
 import { getPageLayoutNavigationMenuItemComputedLink } from '@/navigation-menu-item/display/page-layout/utils/getPageLayoutNavigationMenuItemComputedLink';
 import type { NavigationMenuItemSectionContentProps } from '@/navigation-menu-item/display/sections/types/NavigationMenuItemSectionContentProps';
+import { getOrbivaNavigationItemTrailing } from '@/orbiva/sidebar/components/OrbivaUnansweredBadge';
 import { NavigationDrawerItem } from '@/ui/navigation/navigation-drawer/components/NavigationDrawerItem';
 import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
 
@@ -46,6 +47,7 @@ export const NavigationMenuItemPageLayoutDisplay = ({
       isDragging={isDragging}
       triggerEvent="CLICK"
       rightOptions={rightOptions}
+      trailingIcon={getOrbivaNavigationItemTrailing(item)}
     />
   );
 };

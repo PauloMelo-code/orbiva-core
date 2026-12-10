@@ -8,6 +8,7 @@ import { isLayoutCustomizationModeEnabledState } from '@/layout-customization/st
 import { useWorkspaceSurface } from '@/ui/layout/hooks/useWorkspaceSurface';
 import { useAtomComponentStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomComponentStateValue';
 import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
+import { useOrbivaHiddenIndexCommandKey } from '@/orbiva/page-header/hooks/useOrbivaHiddenIndexCommandKey';
 import { isDefined } from 'twenty-shared/utils';
 
 export const RecordIndexCommandMenu = () => {
@@ -20,6 +21,7 @@ export const RecordIndexCommandMenu = () => {
   const isLayoutCustomizationModeEnabled = useAtomStateValue(
     isLayoutCustomizationModeEnabledState,
   );
+  const orbivaHiddenCommandKey = useOrbivaHiddenIndexCommandKey();
 
   if (!isDefined(contextStoreCurrentObjectMetadataItemId)) {
     return null;
@@ -32,7 +34,9 @@ export const RecordIndexCommandMenu = () => {
         containerType={CommandMenuItemContainerType.IndexPageHeader}
         isInPreviewMode={isLayoutCustomizationModeEnabled && !isInSidePanel}
       >
-        <PinnedCommandMenuItemButtons />
+        <PinnedCommandMenuItemButtons
+          hiddenEngineComponentKey={orbivaHiddenCommandKey}
+        />
       </CommandMenuContextProvider>
       <CommandMenuContextProvider
         displayType="dropdownItem"
