@@ -211,7 +211,10 @@ export const RecordBoardColumnHeader = () => {
   };
 
   return (
-    <StyledColumn data-has-left-border={columnIndex > 0 ? 'true' : undefined}>
+    <StyledColumn
+      data-has-left-border={columnIndex > 0 ? 'true' : undefined}
+      data-orbiva-board-column-header
+    >
       <DragDropItemSortableHandle
         fill
         disabled={isRecordBoardViewSettingsReadOnly}
@@ -223,7 +226,7 @@ export const RecordBoardColumnHeader = () => {
           onPointerUp={handlePointerUp}
         >
           <StyledHeaderContainer>
-            <StyledLeftContainer>
+            <StyledLeftContainer data-orbiva-board-column-title>
               <StyledDropdownContainer>
                 {isRecordBoardViewSettingsReadOnly ? (
                   <StyledTagContainer>

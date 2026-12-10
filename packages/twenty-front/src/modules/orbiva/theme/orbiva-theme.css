@@ -11,6 +11,9 @@
    surface 3.4, danger on surface 6.6, warn ink on warn bg 6.8, white on default accent 6.2;
    dark muted on surface 6.4, input border on surface 4.0, danger 6.5, warn ink 9.7. */
 
+/* Kanban boards (columns and cards in the approved look). */
+@import './orbiva-board.css';
+
 /* Sora, SIL Open Font License 1.1 (text next to the file). One variable file serves the
    600 and 700 weights the design uses. */
 @font-face {

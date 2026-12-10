@@ -131,6 +131,14 @@ check "sidebar-section-title-class"   packages/twenty-front/src/modules/ui/navig
 check "page-header-object-pages"   packages/twenty-front/src/modules/object-record/record-index/components/RecordIndexPageHeader.tsx   "<OrbivaPageHeader>"
 check "page-header-app-pages"   packages/twenty-front/src/pages/page-layout/StandalonePageHeader.tsx   "<OrbivaPageHeader>"
 check "page-surface-attribute"   packages/twenty-front/src/modules/ui/layout/page/components/PageCardLayout.tsx   'data-page-surface="main"'
+# Kanban look (modules/orbiva/theme/orbiva-board.css): its own hooks, and the upstream attributes it keys on.
+check "board-look-root"   packages/twenty-front/src/modules/object-record/record-board/components/RecordBoard.tsx   "data-orbiva-board"
+check "board-look-column-header"   packages/twenty-front/src/modules/object-record/record-board/record-board-column/components/RecordBoardColumnHeader.tsx   "data-orbiva-board-column-header"
+check "board-look-column-title"   packages/twenty-front/src/modules/object-record/record-board/record-board-column/components/RecordBoardColumnHeader.tsx   "<StyledLeftContainer data-orbiva-board-column-title>"
+check "board-look-column-body-still-marked"   packages/twenty-front/src/modules/object-record/record-board/record-board-column/components/RecordBoardColumn.tsx   "data-record-board-column-id={recordBoardColumnId}"
+check "board-look-card-still-marked"   packages/twenty-front/src/modules/object-record/record-board/record-board-card/components/RecordBoardCard.tsx   "data-active={isRecordBoardCardActive}"
+# The card quick action buttons rely on the drag sensor ignoring buttons.
+check "card-quick-actions-no-drag"   packages/twenty-front/src/modules/ui/utilities/drag-and-drop/utils/shouldPreventDragActivation.ts   "'button:not([disabled])',"
 # The modal overlay replaces the variable the dialog backdrop paints with.
 check "modal-overlay-variable"   packages/twenty-ui/src/primitives/surfaces/internal/Dialog.module.scss   "background: var(--t-background-overlay-primary);"
 if [ "$(grep -c "ENV THREADS_WORKER_INIT_TIMEOUT=120000" packages/twenty-docker/twenty/Dockerfile)" != "2" ]; then

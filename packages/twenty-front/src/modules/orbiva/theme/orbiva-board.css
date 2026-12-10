@@ -1,0 +1,183 @@
+/* Kanban boards in the approved look (Orbiva docs/fase-1/desenhos/Leads.dc.html): tinted
+   rounded columns 14px apart with the stage name in Sora over the count, white cards with a
+   12px radius, neutral pill tags. Applies to every board (data-orbiva-board on RecordBoard);
+   the deal quick actions themselves only render on opportunity cards.
+   Hooks: data-orbiva-board (RecordBoard), data-orbiva-board-column-header and
+   data-orbiva-board-column-title (RecordBoardColumnHeader); the rest keys on attributes the
+   upstream board already renders (data-record-board-column-id, data-selectable-id, the card's
+   data-active/data-selected/data-focused, the field cells' record-board-card-<id>-<field> id).
+   If upstream changes that markup the board falls back to Twenty's look. */
+
+/* Header row: page colour behind it, so cards scrolling under the sticky header stay hidden. */
+[data-orbiva-board] > [id^='record-board-header-'] {
+  background: var(--orbiva-page);
+  height: 64px;
+}
+
+/* Header and body of a column are two elements in different rows. Both paint the same tinted
+   box, 7px in from each side (14px between columns), so they read as one rounded column. */
+[data-orbiva-board] [data-orbiva-board-column-header],
+[data-orbiva-board] [data-record-board-column-id] {
+  background: transparent;
+  border-left: 0;
+  isolation: isolate;
+  /* 22px wider than the chosen column width: the gap and the inner padding do not narrow
+     the cards. */
+  max-width: calc(var(--record-board-column-width, 200px) + 22px);
+  min-width: calc(var(--record-board-column-width, 200px) + 22px);
+  padding-left: 19px;
+  padding-right: 19px;
+}
+
+[data-orbiva-board] [data-orbiva-board-column-header]::before,
+[data-orbiva-board] [data-record-board-column-id]::before {
+  background: var(--orbiva-column);
+  bottom: 0;
+  content: '';
+  left: 7px;
+  position: absolute;
+  right: 7px;
+  top: 0;
+  z-index: -1;
+}
+
+[data-orbiva-board] [data-orbiva-board-column-header] {
+  padding-bottom: 6px;
+  padding-top: 14px;
+}
+
+[data-orbiva-board] [data-orbiva-board-column-header]::before {
+  border-radius: var(--orbiva-radius-card) var(--orbiva-radius-card) 0 0;
+  top: 4px;
+}
+
+[data-orbiva-board] [data-record-board-column-id] {
+  padding-bottom: 12px;
+  padding-top: 6px;
+}
+
+[data-orbiva-board] [data-record-board-column-id]::before {
+  border-radius: 0 0 var(--orbiva-radius-card) var(--orbiva-radius-card);
+}
+
+/* The header's own boxes are white upstream: clear them so the tinted box shows. */
+[data-orbiva-board] [data-orbiva-board-column-header] div {
+  background-color: transparent;
+}
+
+/* Stage name over the count, as in the board ("Novo" / "7 leads · R$ 4.130"). */
+[data-orbiva-board] [data-orbiva-board-column-title] {
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 2px;
+}
+
+[data-orbiva-board] [data-orbiva-board-column-title] [data-variant='soft'] {
+  background: transparent;
+  color: var(--orbiva-ink);
+  font-family: var(--orbiva-font-display);
+  font-size: var(--orbiva-font-size-15);
+  font-weight: 600;
+  height: auto;
+  padding: 0;
+}
+
+[data-orbiva-board] [data-orbiva-board-column-title] [data-variant='soft'] * {
+  color: inherit;
+  font: inherit;
+}
+
+/* Header actions (shown on hover) and the column's "+ Novo" in the muted tone that reads on
+   the tint (5.4:1 light); Twenty's grey reads 2.4:1 there. */
+[data-orbiva-board] [data-orbiva-board-column-header] button,
+[data-orbiva-board] [data-record-board-column-id] > div > div:last-child > button,
+[data-orbiva-board] [data-record-board-column-id] > div > div:last-child > button * {
+  color: var(--orbiva-muted-on-tint);
+}
+
+[data-orbiva-board] [data-orbiva-board-column-title] button {
+  color: var(--orbiva-muted-on-tint);
+  font-size: var(--orbiva-font-size-13);
+  height: auto;
+  min-height: 20px;
+  padding: 0 4px;
+  margin-left: -4px;
+}
+
+[data-orbiva-board] [data-orbiva-board-column-title] button * {
+  color: inherit;
+  font-size: inherit;
+  overflow: visible;
+}
+
+/* Cards: 10px apart, white with the design border and radius. Selected, focused and active
+   cards keep the upstream accent states. */
+[data-orbiva-board] [data-selectable-id] > [data-click-outside-id] {
+  padding-bottom: 10px;
+}
+
+[data-orbiva-board] [data-selectable-id] [data-active] {
+  border-radius: var(--orbiva-radius-kanban-card);
+  color: var(--orbiva-ink);
+}
+
+[data-orbiva-board]
+  [data-selectable-id]
+  [data-active='false'][data-selected='false'][data-focused='false'] {
+  --record-card-background-color: var(--orbiva-surface);
+
+  border-color: var(--orbiva-border);
+}
+
+[data-orbiva-board]
+  [data-selectable-id]
+  [data-active='false'][data-selected='false'][data-focused='false']:hover {
+  border-color: var(--orbiva-input-border);
+}
+
+/* Card title row: 14px in, name in 15/600. */
+[data-orbiva-board] [data-selectable-id] [data-active] > :first-child {
+  height: auto;
+  min-height: 32px;
+  padding: 12px 12px 4px 14px;
+}
+
+[data-orbiva-board] [data-selectable-id] [data-active] > :first-child a [dir] {
+  color: var(--orbiva-ink);
+  font-size: var(--orbiva-font-size-15);
+  font-weight: 600;
+}
+
+/* The deal value stands out as in the board. A filled currency cell starts with the currency
+   span; the empty placeholder ("Valor") is bare text and keeps its muted look. */
+[data-orbiva-board] [id^='record-board-card-'][id$='-amount'] div:has(> span),
+[data-orbiva-board] [id^='record-board-card-'][id$='-amount'] div:has(> span) * {
+  color: var(--orbiva-ink);
+  font-size: var(--orbiva-font-size-15);
+  font-weight: 600;
+}
+
+/* Tags (select values such as the lead source) as neutral pills. */
+[data-orbiva-board] [data-selectable-id] [data-active] [data-variant='soft'] {
+  background: var(--orbiva-neutral-soft);
+  border-radius: var(--orbiva-radius-pill);
+  color: var(--orbiva-text2);
+  font-size: var(--orbiva-font-size-12);
+  font-weight: 600;
+  padding: 0 10px;
+}
+
+[data-orbiva-board] [data-selectable-id] [data-active] [data-variant='soft'] * {
+  color: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+/* Field icons and empty-field placeholders ("Valor", "Proprietário") in the muted tone:
+   Twenty's greys read 2.9:1 and 2.1:1 on the white card. In a field cell, only the
+   placeholder is a bare text div; values render in spans and chips. */
+[data-orbiva-board] [data-selectable-id] [data-active] div[data-base-ui-tooltip-trigger],
+[data-orbiva-board] [data-selectable-id] [data-active] div[data-base-ui-tooltip-trigger] > div,
+[data-orbiva-board] [data-selectable-id] [data-active] [id^='record-board-card-'] div:not(:has(*)) {
+  color: var(--orbiva-muted);
+}

@@ -53,7 +53,10 @@ export const RecordBoard = () => {
       >
         <RecordBoardEffects />
         <RecordBoardColumnWidthEffect />
-        <StyledContainerContainer id={getRecordBoardHtmlId(recordBoardId)}>
+        <StyledContainerContainer
+          id={getRecordBoardHtmlId(recordBoardId)}
+          data-orbiva-board
+        >
           <RecordBoardHeader />
           <StyledBoardContentContainer>
             <StyledContainer ref={boardRef}>

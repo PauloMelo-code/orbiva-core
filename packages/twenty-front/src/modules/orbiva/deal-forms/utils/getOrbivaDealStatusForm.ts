@@ -4,6 +4,9 @@
 const MARK_LOST_FORM_UNIVERSAL_IDENTIFIER = '8e703e98-62af-447a-ace4-ac231cdc893e';
 const REGISTER_SALE_FORM_UNIVERSAL_IDENTIFIER =
   '782e0b78-6a85-4df3-8ae2-b7ef6f87a753';
+// Next step form (creates the deal's next dated task), opened by the funnel card quick action.
+export const ORBIVA_NEXT_STEP_FORM_UNIVERSAL_IDENTIFIER =
+  '6a99d088-d184-4d8c-914d-0b30ad104227';
 
 const DEAL_STATUS_FORM_UNIVERSAL_IDENTIFIERS = new Map<string, string>([
   ['LOST', MARK_LOST_FORM_UNIVERSAL_IDENTIFIER],
