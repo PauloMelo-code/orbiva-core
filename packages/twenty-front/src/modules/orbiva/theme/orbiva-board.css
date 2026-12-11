@@ -217,14 +217,15 @@
   [data-selectable-id]
   [data-active]:has([id^='record-board-card-'][id$='-amount'])
   > :first-child {
-  padding-right: 84px;
+  /* Room for the widest value ("R$ 13.300") plus an 8px gap before the title. */
+  padding-right: 100px;
 }
 
 [data-orbiva-board]
   [data-selectable-id]
   [data-active]
   div:has(> div > [id^='record-board-card-'][id$='-amount']) {
-  max-width: 80px;
+  max-width: 84px;
   position: absolute;
   right: 12px;
   top: 12px;
