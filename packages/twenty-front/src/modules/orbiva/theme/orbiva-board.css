@@ -215,20 +215,22 @@
 
 [data-orbiva-board]
   [data-selectable-id]
-  [data-active]:has([id^='record-board-card-'][id$='-amount'])
-  > :first-child {
-  /* Room for the widest value ("R$ 13.300") plus an 8px gap before the title. */
-  padding-right: 100px;
+  [data-active]
+  div:has(> div > [id^='record-board-card-'][id$='-amount']) {
+  /* Hugs the card's right edge; 76px holds "R$ 13.300". */
+  max-width: 76px;
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  width: max-content;
 }
 
 [data-orbiva-board]
   [data-selectable-id]
   [data-active]
-  div:has(> div > [id^='record-board-card-'][id$='-amount']) {
-  max-width: 84px;
-  position: absolute;
-  right: 12px;
-  top: 12px;
+  div:has(> div > [id^='record-board-card-'][id$='-amount'])
+  * {
+  width: auto;
 }
 
 [data-orbiva-board]
@@ -252,21 +254,55 @@
   right: 14px;
 }
 
-/* Card title (contact or deal name) wraps instead of being cut to a few letters beside the
-   value; the value stays on the first line at the right. */
-[data-orbiva-board] [data-selectable-id] [data-active] > :first-child a,
-[data-orbiva-board] [data-selectable-id] [data-active] > :first-child a [dir] {
-  height: auto;
-  max-width: none;
-  overflow: visible;
-  overflow-wrap: anywhere;
-  text-overflow: clip;
-  white-space: normal;
+/* Card title (contact or deal name), as in Leads.dc.html: it shares only its first line with
+   the value at the right (a floated spacer the size of the value box keeps the text clear of
+   it) and uses the full card width below; at most two lines, then an ellipsis; words break
+   only when a single word is longer than the line. */
+[data-orbiva-board] [data-selectable-id] [data-active] > :first-child > :first-child,
+[data-orbiva-board] [data-selectable-id] [data-active] > :first-child > :first-child > :first-child,
+[data-orbiva-board]
+  [data-selectable-id]
+  [data-active]
+  > :first-child
+  > :first-child
+  > :first-child
+  > span {
+  display: block;
+  min-width: 0;
+  width: 100%;
 }
 
 [data-orbiva-board] [data-selectable-id] [data-active] > :first-child a {
-  align-items: flex-start;
-  line-height: 1.3;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  display: -webkit-box;
+  height: auto;
+  line-height: 20px;
+  max-width: none;
+  overflow: hidden;
+  padding: 0;
+  white-space: normal;
+}
+
+[data-orbiva-board] [data-selectable-id] [data-active] > :first-child a [dir] {
+  display: inline;
+  overflow: visible;
+  overflow-wrap: break-word;
+  text-overflow: clip;
+  white-space: normal;
+  word-break: normal;
+}
+
+[data-orbiva-board]
+  [data-selectable-id]
+  [data-active]:has([id^='record-board-card-'][id$='-amount'])
+  > :first-child
+  a::before {
+  content: '';
+  float: right;
+  height: 20px;
+  /* The value box (up to 72px for "R$ 1.340" at 15/600) plus an 8px gap. */
+  width: 80px;
 }
 
 /* "R$ 1.340": a space after the currency symbol, as the board writes it. */
