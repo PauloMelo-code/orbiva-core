@@ -172,6 +172,10 @@ check "deal-card-contact-phone"   packages/twenty-front/src/modules/object-recor
 # The card checkbox moves by its class name; the modal frame keys on the dialog viewport test id.
 check "deal-card-checkbox-class"   packages/twenty-front/src/modules/object-record/record-board/record-board-card/components/RecordBoardCardHeader.tsx   'className="checkbox-container"'
 check "modal-viewport-test-id"   packages/twenty-front/src/modules/ui/layout/dialog/components/DialogInstance.tsx   'data-testid="dialog-viewport"'
+# orbiva.21: forms opened from an app page as the centred modal; named view items and titles.
+check "front-component-modal-from-page"   packages/twenty-front/src/modules/front-components/hooks/useFrontComponentExecutionContext.ts   "openOrbivaModalFrontComponentFromPage({"
+check "sidebar-named-view-item"   packages/twenty-front/src/modules/navigation-menu-item/display/object/components/NavigationDrawerItemForObjectMetadataItem.tsx   "getOrbivaNamedViewNavigationItem(navigationMenuItem)"
+check "page-header-named-view-title"   packages/twenty-front/src/modules/object-record/record-index/components/RecordIndexPageHeader.tsx   "useOrbivaNamedViewTitle(contextStoreCurrentViewId)"
 if [ "$(grep -c "ENV THREADS_WORKER_INIT_TIMEOUT=120000" packages/twenty-docker/twenty/Dockerfile)" != "2" ]; then
   echo "MISSING PATCH: build-worker-timeout (Dockerfile must set it in both build stages)"; fail=1
 fi

@@ -15,6 +15,7 @@ import { type EnrichedObjectMetadataItem } from '@/object-metadata/types/Enriche
 import { getObjectColorWithFallback } from '@/object-metadata/utils/getObjectColorWithFallback';
 import { getObjectPermissionsForObject } from '@/object-metadata/utils/getObjectPermissionsForObject';
 import { useObjectPermissions } from '@/object-record/hooks/useObjectPermissions';
+import { getOrbivaNamedViewNavigationItem } from '@/orbiva/navigation/utils/getOrbivaNamedViewNavigationItem';
 import { NavigationDrawerItem } from '@/ui/navigation/navigation-drawer/components/NavigationDrawerItem';
 import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
 import { useSetAtomState } from '@/ui/utilities/state/jotai/hooks/useSetAtomState';
@@ -134,6 +135,7 @@ export const NavigationDrawerItemForObjectMetadataItem = ({
     !isNonEmptyString(primaryLabel.trim());
 
   const label = needsInaccessibleRecordPlaceholder ? t`Record` : primaryLabel;
+  const orbivaNamedView = getOrbivaNamedViewNavigationItem(navigationMenuItem);
 
   const recordIdentifier =
     isRecord && isDefined(navigationMenuItem?.targetRecordIdentifier)
@@ -178,8 +180,8 @@ export const NavigationDrawerItemForObjectMetadataItem = ({
 
   return (
     <NavigationDrawerItem
-      label={label}
-      secondaryLabel={secondaryLabel}
+      label={orbivaNamedView?.name ?? label}
+      secondaryLabel={isDefined(orbivaNamedView) ? undefined : secondaryLabel}
       to={
         isLayoutCustomizationModeEnabled || isDragging
           ? undefined
@@ -188,7 +190,9 @@ export const NavigationDrawerItemForObjectMetadataItem = ({
             : undefined
       }
       onClick={handleClick}
-      Icon={Icon}
+      Icon={
+        orbivaNamedView?.icon ? getIcon(orbivaNamedView.icon) : Icon
+      }
       active={isActive}
       isSelectedInEditMode={isSelectedInEditMode}
       isDragging={isDragging}

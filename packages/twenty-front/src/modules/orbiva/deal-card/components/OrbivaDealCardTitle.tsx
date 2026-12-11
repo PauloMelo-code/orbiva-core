@@ -40,7 +40,8 @@ export const getOrbivaDealCardChipProps = ({
     ? { record: { ...record, name: getTitle(record).title }, isIconHidden: true }
     : { record };
 
-// Deal name under the contact's name, when the card is titled by the contact.
+// Line under the card title: the interest, or the deal name when the card is titled by the
+// contact.
 export const OrbivaDealCardSubtitle = ({ recordId }: { recordId: string }) => {
   const { objectMetadataItem } = useContext(RecordBoardContext);
   const record = useAtomFamilyStateValue(recordStoreFamilyState, recordId);
@@ -49,7 +50,12 @@ export const OrbivaDealCardSubtitle = ({ recordId }: { recordId: string }) => {
     return null;
   }
 
-  const { subtitle } = getTitle(record);
+  // The deal's interest (orbiva-base `interest`, when filled) is the board's line; otherwise
+  // the rest of the deal name.
+  const subtitle =
+    typeof record.interest === 'string' && record.interest.trim() !== ''
+      ? record.interest.trim()
+      : getTitle(record).subtitle;
 
   return subtitle === null ? null : (
     <StyledSubtitle data-orbiva-deal-subtitle>{subtitle}</StyledSubtitle>

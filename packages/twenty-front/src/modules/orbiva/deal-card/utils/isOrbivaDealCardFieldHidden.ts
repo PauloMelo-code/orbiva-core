@@ -4,8 +4,11 @@ import { isFieldValueEmpty } from '@/object-record/record-field/ui/utils/isField
 
 // A funnel card shows only filled fields (approved board, Leads.dc.html): an empty field row
 // ("Valor", "Origem do lead"...) is not rendered on an opportunity card. Same emptiness test
-// as the inline cell's placeholder (useIsFieldEmpty). The next step date has no row either:
-// the card footer writes it ("Próximo passo hoje, 14h30"). Other objects keep every row.
+// as the inline cell's placeholder (useIsFieldEmpty). The board's card has no row for the next
+// step date (the footer writes it), the owner, or the interest (the line under the title).
+// Other objects keep every row.
+const ORBIVA_DEAL_CARD_ROWLESS_FIELD_NAMES = ['nextStepAt', 'owner', 'interest'];
+
 export const isOrbivaDealCardFieldHidden = ({
   objectNameSingular,
   fieldDefinition,
@@ -18,5 +21,5 @@ export const isOrbivaDealCardFieldHidden = ({
   fieldName?: string;
 }): boolean =>
   objectNameSingular === 'opportunity' &&
-  (fieldName === 'nextStepAt' ||
+  (ORBIVA_DEAL_CARD_ROWLESS_FIELD_NAMES.includes(fieldName ?? '') ||
     isFieldValueEmpty({ fieldDefinition, fieldValue }));

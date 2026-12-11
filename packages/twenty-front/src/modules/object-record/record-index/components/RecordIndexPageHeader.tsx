@@ -5,6 +5,7 @@ import { isLayoutCustomizationModeEnabledState } from '@/layout-customization/st
 import { useFilteredObjectMetadataItems } from '@/object-metadata/hooks/useFilteredObjectMetadataItems';
 import { RecordIndexPageHeaderTitle } from '@/object-record/record-index/components/RecordIndexPageHeaderTitle';
 import { RecordIndexPageHeaderIcon } from '@/object-record/record-index/components/RecordIndexPageHeaderIcon';
+import { useOrbivaNamedViewTitle } from '@/orbiva/navigation/hooks/useOrbivaNamedViewTitle';
 import { OrbivaPageHeader } from '@/orbiva/page-header/components/OrbivaPageHeader';
 import { OrbivaRecordIndexHeaderSubtitle } from '@/orbiva/page-header/components/OrbivaRecordIndexHeaderSubtitle';
 import { OrbivaRecordIndexNewLeadButton } from '@/orbiva/page-header/components/OrbivaNewLeadButton';
@@ -41,6 +42,7 @@ export const RecordIndexPageHeader = () => {
   const isLayoutCustomizationModeEnabled = useAtomStateValue(
     isLayoutCustomizationModeEnabledState,
   );
+  const orbivaViewTitle = useOrbivaNamedViewTitle(contextStoreCurrentViewId);
 
   return (
     <OrbivaPageHeader>
@@ -51,7 +53,7 @@ export const RecordIndexPageHeader = () => {
         }
         title={
           <RecordIndexPageHeaderTitle
-            label={label}
+            label={orbivaViewTitle ?? label}
             numberOfSelectedRecords={contextStoreNumberOfSelectedRecords}
           />
         }

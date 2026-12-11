@@ -39,6 +39,7 @@ import { useDirectFileUpload } from '@/file/hooks/useDirectFileUpload';
 import { useFrontComponentApplicationTokenPair } from '@/front-components/hooks/useFrontComponentApplicationTokenPair';
 import { getMediaFileExtension } from '@/front-components/media-session/utils/getMediaFileExtension';
 import { isNonEmptyBlob } from '@/front-components/utils/isNonEmptyBlob';
+import { openOrbivaModalFrontComponentFromPage } from '@/orbiva/deal-forms/utils/openOrbivaModalFrontComponentFromPage';
 import { setRecordPageActiveTabId } from '@/page-layout/utils/setRecordPageActiveTabId';
 import { useNavigateSidePanel } from '@/side-panel/hooks/useNavigateSidePanel';
 import { useOpenComposeEmailInSidePanel } from '@/side-panel/hooks/useOpenComposeEmailInSidePanel';
@@ -378,6 +379,17 @@ export const useFrontComponentExecutionContext = ({
                   (isDefined(params.recordId) ? [params.recordId] : undefined),
               }
             : undefined;
+
+        if (
+          openOrbivaModalFrontComponentFromPage({
+            store,
+            frontComponentId: params.frontComponentId,
+            objectNameSingular: recordContext?.objectNameSingular,
+            selectedRecordIds: recordContext?.selectedRecordIds,
+          })
+        ) {
+          return;
+        }
 
         openFrontComponentInSidePanel({
           frontComponentId: params.frontComponentId,

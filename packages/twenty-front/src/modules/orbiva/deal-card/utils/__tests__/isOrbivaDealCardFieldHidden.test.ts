@@ -42,4 +42,15 @@ describe('isOrbivaDealCardFieldHidden', () => {
       }),
     ).toBe(true);
   });
+
+  it('has no owner row, as the board', () => {
+    expect(
+      isOrbivaDealCardFieldHidden({
+        objectNameSingular: 'opportunity',
+        fieldDefinition: dateTime,
+        fieldValue: 'filled',
+        fieldName: 'owner',
+      }),
+    ).toBe(true);
+  });
 });
