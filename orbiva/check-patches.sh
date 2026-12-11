@@ -176,6 +176,9 @@ check "modal-viewport-test-id"   packages/twenty-front/src/modules/ui/layout/dia
 check "front-component-modal-from-page"   packages/twenty-front/src/modules/front-components/hooks/useFrontComponentExecutionContext.ts   "openOrbivaModalFrontComponentFromPage({"
 check "sidebar-named-view-item"   packages/twenty-front/src/modules/navigation-menu-item/display/object/components/NavigationDrawerItemForObjectMetadataItem.tsx   "getOrbivaNamedViewNavigationItem(navigationMenuItem)"
 check "page-header-named-view-title"   packages/twenty-front/src/modules/object-record/record-index/components/RecordIndexPageHeader.tsx   "useOrbivaNamedViewTitle(contextStoreCurrentViewId)"
+# orbiva.22: full money on funnel cards, yes/no filter chips in the user's language.
+check "deal-card-full-money"   packages/twenty-front/src/modules/ui/field/display/components/CurrencyDisplay.tsx   "useOrbivaDealCardCurrencyFormat(amountToDisplay)"
+check "filter-chip-boolean-label"   packages/twenty-front/src/modules/object-record/record-filter/hooks/useGetRecordFilterDisplayValue.ts   "getOrbivaBooleanFilterDisplayValue(recordFilter.value)"
 if [ "$(grep -c "ENV THREADS_WORKER_INIT_TIMEOUT=120000" packages/twenty-docker/twenty/Dockerfile)" != "2" ]; then
   echo "MISSING PATCH: build-worker-timeout (Dockerfile must set it in both build stages)"; fail=1
 fi

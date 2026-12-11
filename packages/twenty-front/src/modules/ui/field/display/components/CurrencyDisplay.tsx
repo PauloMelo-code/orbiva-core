@@ -11,6 +11,7 @@ import {
   type FieldCurrencyMetadata,
   type FieldCurrencyValue,
 } from '@/object-record/record-field/ui/types/FieldMetadata';
+import { useOrbivaDealCardCurrencyFormat } from '@/orbiva/deal-card/hooks/useOrbivaDealCardCurrencyFormat';
 import { EllipsisDisplay } from '@/ui/field/display/components/internal/EllipsisDisplay/EllipsisDisplay';
 import { TooltipDelay } from '@/ui/layout/tooltip/constants/TooltipDelay';
 import { DEFAULT_DECIMAL_VALUE } from '@/localization/utils/formatNumber';
@@ -34,8 +35,11 @@ export const CurrencyDisplay = ({
     ? null
     : currencyValue?.amountMicros / 1000000;
 
-  const format = fieldDefinition.metadata.settings?.format;
-  const decimals = fieldDefinition.metadata.settings?.decimals;
+  const orbivaCardFormat = useOrbivaDealCardCurrencyFormat(amountToDisplay);
+  const format =
+    orbivaCardFormat?.format ?? fieldDefinition.metadata.settings?.format;
+  const decimals =
+    orbivaCardFormat?.decimals ?? fieldDefinition.metadata.settings?.decimals;
   const decimalsToUse = decimals ?? DEFAULT_DECIMAL_VALUE;
 
   const { formatNumber } = useNumberFormat();

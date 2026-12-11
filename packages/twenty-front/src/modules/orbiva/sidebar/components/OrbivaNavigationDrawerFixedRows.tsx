@@ -15,6 +15,11 @@ import { NAVIGATION_DRAWER_TABS } from '@/ui/navigation/states/navigationDrawerT
 import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
 import { PermissionFlagType } from '~/generated-metadata/graphql';
 
+// The board's sidebar has no "Novo chat de IA" row: AI chat stays one click away through the
+// header's "Perguntar à IA" button (side panel) and the command menu. Set to true to bring the
+// row back.
+const ORBIVA_SHOW_NEW_AI_CHAT_ROW = false;
+
 // Rows above the sections. With the board's top the search row moves into the header field
 // and the mode strip (Início / IA / Configurações) goes away, Configurações being the footer
 // link. The strip comes back whenever it is the way out: in the AI chat or settings modes,
@@ -50,7 +55,7 @@ export const OrbivaNavigationDrawerFixedRows = () => {
   return (
     <>
       {shouldShowModeStrip && <MainNavigationDrawerTabSwitcher />}
-      {hasAiPermission && (
+      {ORBIVA_SHOW_NEW_AI_CHAT_ROW && hasAiPermission && (
         <NavigationDrawerItem
           label={t`New AI chat`}
           Icon={IconMessageCirclePlus}

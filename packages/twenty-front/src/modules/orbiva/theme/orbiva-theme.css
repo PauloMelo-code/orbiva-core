@@ -61,6 +61,9 @@
   --orbiva-sidebar-label: #9a96b0;
   --orbiva-sidebar-field: #1b1a27;
   --orbiva-sidebar-line: #2e2c40;
+  /* Account card outline: the board's line is 1.4:1, this one keeps 3:1 against the sidebar in
+     both themes (3.4 on #0C0B14, 3.0 on the dark theme's #191919). */
+  --orbiva-sidebar-card-border: #66627f;
 
   --orbiva-radius-control: 10px;
   --orbiva-radius-card: 14px;

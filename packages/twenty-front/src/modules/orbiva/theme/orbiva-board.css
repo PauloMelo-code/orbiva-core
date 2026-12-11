@@ -250,3 +250,25 @@
   position: absolute;
   right: 14px;
 }
+
+/* Card title (contact or deal name) wraps instead of being cut to a few letters beside the
+   value; the value stays on the first line at the right. */
+[data-orbiva-board] [data-selectable-id] [data-active] > :first-child a,
+[data-orbiva-board] [data-selectable-id] [data-active] > :first-child a [dir] {
+  height: auto;
+  max-width: none;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  white-space: normal;
+}
+
+[data-orbiva-board] [data-selectable-id] [data-active] > :first-child a {
+  align-items: flex-start;
+  line-height: 1.3;
+}
+
+/* "R$ 1.340": a space after the currency symbol, as the board writes it. */
+[data-orbiva-board] [id^='record-board-card-'][id$='-amount'] div:has(> span) > span:first-child {
+  margin-right: 0.25em;
+}

@@ -62,6 +62,18 @@ const StyledOrbivaPageHeader = styled.div`
     & [data-orbiva-page-subtitle] {
       display: none;
     }
+
+    /* Phones: the title gives way (ellipsis) so the actions never overlap or overflow it. */
+    & > div > div:first-child > div:last-child {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    & > div > div:last-child {
+      gap: 6px;
+    }
   }
 `;
 

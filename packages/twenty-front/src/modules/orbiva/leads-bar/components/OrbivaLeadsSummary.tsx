@@ -20,12 +20,17 @@ const StyledSummary = styled.span`
   white-space: nowrap;
 `;
 
-const AMOUNT_COUNT_AND_SUM: RecordGqlFieldsAggregate = {
-  amount: [AggregateOperations.COUNT, AggregateOperations.SUM],
+const AMOUNT_COUNT: RecordGqlFieldsAggregate = {
+  amount: [AggregateOperations.COUNT],
+};
+const AMOUNT_SUM: RecordGqlFieldsAggregate = {
+  amount: [AggregateOperations.SUM],
 };
 
-// "25 leads abertos · R$ 13.300 em negociação": the deals the board shows (same filters and
-// columns) that are still open (orbiva-base dealStatus OPEN; without that field, all of them).
+// "25 leads · R$ 13.300 em negociação", as the approved board reads: the count is every deal
+// the board shows (same filters and columns, so it equals the sum of the column counts) and the
+// value is what is still in negotiation, the open deals among them (orbiva-base dealStatus
+// OPEN; without that field, all of them).
 export const OrbivaLeadsSummary = () => {
   const { objectMetadataItem } = useRecordIndexContextOrThrow();
   const { combinedFilters } = useRecordIndexGroupCommonQueryVariables();
@@ -36,22 +41,26 @@ export const OrbivaLeadsSummary = () => {
     (field) => field.name === 'amount',
   );
 
-  const { data, loading } = useAggregateRecords<{
-    amount: { COUNT?: number; SUM?: number };
-  }>({
+  const countQuery = useAggregateRecords<{ amount: { COUNT?: number } }>({
+    objectNameSingular: objectMetadataItem.nameSingular,
+    filter: combinedFilters,
+    recordGqlFieldsAggregate: AMOUNT_COUNT,
+    skip: !isDefined(amountField),
+  });
+  const sumQuery = useAggregateRecords<{ amount: { SUM?: number } }>({
     objectNameSingular: objectMetadataItem.nameSingular,
     filter: combineFilters([
       combinedFilters,
       hasDealStatus ? { dealStatus: { eq: 'OPEN' } } : {},
     ]),
-    recordGqlFieldsAggregate: AMOUNT_COUNT_AND_SUM,
+    recordGqlFieldsAggregate: AMOUNT_SUM,
     skip: !isDefined(amountField),
   });
 
-  const count = Number(data?.amount?.COUNT);
-  const sumMicros = Number(data?.amount?.SUM ?? 0);
+  const count = Number(countQuery.data?.amount?.COUNT);
+  const sumMicros = Number(sumQuery.data?.amount?.SUM ?? 0);
 
-  if (loading || !Number.isFinite(count)) {
+  if (countQuery.loading || sumQuery.loading || !Number.isFinite(count)) {
     return null;
   }
 
@@ -61,7 +70,7 @@ export const OrbivaLeadsSummary = () => {
 
   return (
     <StyledSummary data-orbiva-leads-summary>
-      {`${formatOrbivaLeadCount(count)}${hasDealStatus ? (count === 1 ? ' aberto' : ' abertos') : ''} · ${formatOrbivaMoney(
+      {`${formatOrbivaLeadCount(count)} · ${formatOrbivaMoney(
         Number.isFinite(sumMicros) ? sumMicros : 0,
         currencyCode,
       )} em negociação`}

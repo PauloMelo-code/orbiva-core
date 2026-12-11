@@ -22,7 +22,7 @@ import { getAbsoluteImageUrl } from '~/utils/image/getAbsoluteImageUrl';
 const StyledCard = styled.button`
   align-items: center;
   background: transparent;
-  border: 1px solid ${themeCssVariables.border.color.medium};
+  border: 1px solid var(--orbiva-sidebar-card-border);
   border-radius: 12px;
   box-sizing: border-box;
   color: ${themeCssVariables.font.color.primary};

@@ -1,3 +1,4 @@
+import { getOrbivaBooleanFilterDisplayValue } from '@/orbiva/filters/utils/getOrbivaBooleanFilterDisplayValue';
 import { isNonEmptyString } from '@sniptt/guards';
 import { Temporal } from 'temporal-polyfill';
 
@@ -232,6 +233,13 @@ export const useGetRecordFilterDisplayValue = () => {
             .map((currency) => currency.label),
         );
       }
+    }
+
+    if (filterType === 'BOOLEAN' && !operandIsEmptiness) {
+      return (
+        getOrbivaBooleanFilterDisplayValue(recordFilter.value) ??
+        recordFilter.displayValue
+      );
     }
 
     if (!operandIsEmptiness && !recordFilterIsEmpty) {
