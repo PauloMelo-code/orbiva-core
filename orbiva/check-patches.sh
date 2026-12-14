@@ -16,6 +16,9 @@ check "tenant-code-guard"   packages/twenty-server/src/engine/core-modules/logic
 check "tenant-code-guard-util"   packages/twenty-server/src/engine/core-modules/orbiva/utils/assert-code-is-not-tenant-authored.util.ts   "export const assertCodeIsNotTenantAuthored"
 check "admin-module-registered"   packages/twenty-server/src/engine/core-modules/core-engine.module.ts   "OrbivaAdminModule,"
 check "deal-rules-module-registered"   packages/twenty-server/src/engine/core-modules/core-engine.module.ts   "OrbivaDealRulesModule,"
+check "team-module-registered"   packages/twenty-server/src/engine/core-modules/core-engine.module.ts   "OrbivaTeamModule,"
+# The team endpoint assigns roles only through this upstream service.
+check "team-role-assignment-still-wired"   packages/twenty-server/src/engine/permissions/role-assignment/role-assignment-write.service.ts   "public async assignRoleToWorkspaceMember({"
 # The deal rules only hold while every record write still runs pre-query hooks before its SQL.
 check "deal-rules-hooks-still-wired"   packages/twenty-server/src/engine/api/common/common-query-runners/common-base-query-runner.service.ts   "this.workspaceQueryHookService.executePreQueryHooks("
 check "admin-secret-config"   packages/twenty-server/src/engine/core-modules/twenty-config/config-variables.ts   "ORBIVA_ADMIN_SECRET: string;"

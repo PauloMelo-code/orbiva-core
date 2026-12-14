@@ -60,6 +60,7 @@ import { MetricsService } from 'src/engine/core-modules/metrics/metrics.service'
 import { OpenApiModule } from 'src/engine/core-modules/open-api/open-api.module';
 import { OrbivaAdminModule } from 'src/engine/core-modules/orbiva/admin/orbiva-admin.module';
 import { OrbivaDealRulesModule } from 'src/engine/core-modules/orbiva/deal-rules/orbiva-deal-rules.module';
+import { OrbivaTeamModule } from 'src/engine/core-modules/orbiva/team/orbiva-team.module';
 import { PublicDomainModule } from 'src/engine/core-modules/public-domain/public-domain.module';
 import { RedisClientModule } from 'src/engine/core-modules/redis-client/redis-client.module';
 import { RedisClientService } from 'src/engine/core-modules/redis-client/redis-client.service';
@@ -192,6 +193,7 @@ import { FileApiModule } from './file/file-api.module';
     AppBillingModule,
     OrbivaAdminModule,
     OrbivaDealRulesModule,
+    OrbivaTeamModule,
   ],
   providers: [
     {
