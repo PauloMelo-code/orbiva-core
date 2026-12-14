@@ -3,6 +3,8 @@ import { type ReactNode } from 'react';
 import { commandMenuItemsSelector } from '@/command-menu-item/states/commandMenuItemsSelector';
 import { frontComponentsSelector } from '@/front-components/states/frontComponentsSelector';
 import { OrbivaFrontComponentModal } from '@/orbiva/deal-forms/components/OrbivaFrontComponentModal';
+import { OrbivaFrontComponentModalStatus } from '@/orbiva/deal-forms/components/OrbivaFrontComponentModalStatus';
+import { type OrbivaFrontComponentFallbacks } from '@/orbiva/deal-forms/types/OrbivaFrontComponentFallbacks';
 import {
   isOrbivaModalFrontComponent,
   isOrbivaWideModalFrontComponent,
@@ -12,7 +14,15 @@ import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomState
 type OrbivaFrontComponentPresentationProps = {
   commandMenuItemId: string;
   frontComponentId: string;
-  children: ReactNode;
+  children: (fallbacks: OrbivaFrontComponentFallbacks) => ReactNode;
+};
+
+// The modal never stays an empty white box: each request the renderer makes can take seconds on
+// a busy server, and a failed metadata or token request would otherwise leave it blank for good.
+const ORBIVA_MODAL_FALLBACKS: OrbivaFrontComponentFallbacks = {
+  loadingFallback: <OrbivaFrontComponentModalStatus status="loading" />,
+  unavailableFallback: <OrbivaFrontComponentModalStatus status="failed" />,
+  errorFallback: <OrbivaFrontComponentModalStatus status="failed" />,
 };
 
 // A front component mounted by the command runner is headless, unless it asks for the
@@ -30,7 +40,7 @@ export const OrbivaFrontComponentPresentation = ({
   );
 
   if (!isOrbivaModalFrontComponent(frontComponent)) {
-    return <>{children}</>;
+    return <>{children({})}</>;
   }
 
   const label =
@@ -43,7 +53,7 @@ export const OrbivaFrontComponentPresentation = ({
       label={label}
       isWide={isOrbivaWideModalFrontComponent(frontComponent)}
     >
-      {children}
+      {children(ORBIVA_MODAL_FALLBACKS)}
     </OrbivaFrontComponentModal>
   );
 };

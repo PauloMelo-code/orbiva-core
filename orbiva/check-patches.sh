@@ -102,6 +102,10 @@ check "sidebar-dark-theme-label-class"   packages/twenty-front/src/modules/ui/na
 # Deal forms in a centred modal, opened by the deal status gestures; card footer on the funnel.
 check "front-component-modal-click"   packages/twenty-front/src/modules/command-menu-item/hooks/useCommandMenuItemClick.ts   "isOrbivaModalFrontComponent(item.frontComponent));"
 check "front-component-modal-frame"   packages/twenty-front/src/modules/command-menu-item/engine-command/components/HeadlessFrontComponentRendererEngineCommand.tsx   "<OrbivaFrontComponentPresentation"
+# The modal shows "Carregando formulário…" while the component loads and a message if it cannot,
+# instead of an empty white box (the fallbacks only reach the renderer through these props).
+check "front-component-modal-loading"   packages/twenty-front/src/modules/command-menu-item/engine-command/components/HeadlessFrontComponentRendererEngineCommand.tsx   "loadingFallback={orbivaFallbacks.loadingFallback}"
+check "front-component-modal-unavailable"   packages/twenty-front/src/modules/command-menu-item/engine-command/components/HeadlessFrontComponentRendererEngineCommand.tsx   "unavailableFallback={orbivaFallbacks.unavailableFallback}"
 check "deal-status-form-field-edit"   packages/twenty-front/src/modules/object-record/record-field/ui/hooks/usePersistField.ts   "openOrbivaDealStatusForm({"
 check "deal-status-form-board-drop"   packages/twenty-front/src/modules/object-record/record-drag/hooks/useProcessBoardCardDrop.ts   "openOrbivaDealStatusForm({"
 check "deal-card-footer"   packages/twenty-front/src/modules/object-record/record-board/record-board-card/components/RecordBoardCard.tsx   "<OrbivaDealCardFooter recordId={recordId} />"

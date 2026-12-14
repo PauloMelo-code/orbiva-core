@@ -35,15 +35,20 @@ export const HeadlessFrontComponentRendererEngineCommand = () => {
       commandMenuItemId={commandMenuItemId}
       frontComponentId={context.frontComponentId}
     >
-      <Suspense fallback={null}>
-        <FrontComponentRenderer
-          frontComponentId={context.frontComponentId}
-          commandMenuItemId={commandMenuItemId}
-          selectedRecordIds={selectedRecordIds}
-          selectedRecordsFilter={context.graphqlFilter}
-          objectNameSingular={context.objectMetadataItem?.nameSingular}
-        />
-      </Suspense>
+      {(orbivaFallbacks) => (
+        <Suspense fallback={orbivaFallbacks.loadingFallback ?? null}>
+          <FrontComponentRenderer
+            frontComponentId={context.frontComponentId}
+            commandMenuItemId={commandMenuItemId}
+            selectedRecordIds={selectedRecordIds}
+            selectedRecordsFilter={context.graphqlFilter}
+            objectNameSingular={context.objectMetadataItem?.nameSingular}
+            loadingFallback={orbivaFallbacks.loadingFallback}
+            unavailableFallback={orbivaFallbacks.unavailableFallback}
+            errorFallback={orbivaFallbacks.errorFallback}
+          />
+        </Suspense>
+      )}
     </OrbivaFrontComponentPresentation>
   );
 };
