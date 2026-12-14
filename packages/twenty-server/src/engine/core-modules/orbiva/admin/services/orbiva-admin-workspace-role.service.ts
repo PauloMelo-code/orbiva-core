@@ -5,14 +5,18 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
 
 import { TWENTY_STANDARD_APPLICATION_UNIVERSAL_IDENTIFIER } from 'twenty-shared/application';
 import { isDefined } from 'twenty-shared/utils';
+import { Repository } from 'typeorm';
 
+import { CoreEntityCacheService } from 'src/engine/core-entity-cache/services/core-entity-cache.service';
 import { OrbivaAdminWorkspaceQueryService } from 'src/engine/core-modules/orbiva/admin/services/orbiva-admin-workspace-query.service';
 import { findFlatEntityByUniversalIdentifier } from 'src/engine/metadata-modules/flat-entity/utils/find-flat-entity-by-universal-identifier.util';
 import { findFlatRoleTargetFromForeignKey } from 'src/engine/metadata-modules/flat-role-target/utils/find-flat-role-target-from-foreign-key.util';
 import { RoleAssignmentWriteService } from 'src/engine/permissions/role-assignment/role-assignment-write.service';
+import { WorkspaceEntity } from 'src/engine/core-modules/workspace/workspace.entity';
 import { WorkspaceCacheService } from 'src/engine/workspace-cache/services/workspace-cache.service';
 import { STANDARD_ROLE } from 'src/engine/workspace-manager/twenty-standard-application/constants/standard-role.constant';
 
@@ -21,6 +25,12 @@ export type OrbivaWorkspaceRoleDto = {
   label: string;
   isAppRole: boolean;
   canBeAssignedToUsers: boolean;
+};
+
+export type OrbivaDefaultRoleSetDto = {
+  workspaceId: string;
+  roleUniversalIdentifier: string;
+  roleLabel: string;
 };
 
 export type OrbivaMemberRoleAssignedDto = {
@@ -38,7 +48,54 @@ export class OrbivaAdminWorkspaceRoleService {
     private readonly orbivaAdminWorkspaceQueryService: OrbivaAdminWorkspaceQueryService,
     private readonly workspaceCacheService: WorkspaceCacheService,
     private readonly roleAssignmentWriteService: RoleAssignmentWriteService,
+    @InjectRepository(WorkspaceEntity)
+    private readonly workspaceRepository: Repository<WorkspaceEntity>,
+    private readonly coreEntityCacheService: CoreEntityCacheService,
   ) {}
+
+  // The role of a member who joins without one (an invitation sent from Settings > Members):
+  // the same workspace setting the core edits with the ROLES permission, which client roles
+  // never hold. Repeating the call with the same role changes nothing.
+  async setDefaultRole(
+    workspaceId: string,
+    roleUniversalIdentifier: string,
+  ): Promise<OrbivaDefaultRoleSetDto> {
+    await this.orbivaAdminWorkspaceQueryService.findOneOrThrow(workspaceId);
+
+    const { flatRoleMaps } = await this.workspaceCacheService.getOrRecompute(
+      workspaceId,
+      ['flatRoleMaps'],
+    );
+    const role = findFlatEntityByUniversalIdentifier({
+      flatEntityMaps: flatRoleMaps,
+      universalIdentifier: roleUniversalIdentifier,
+    });
+
+    if (!isDefined(role)) {
+      throw new NotFoundException(
+        `Role ${roleUniversalIdentifier} not found in workspace ${workspaceId}`,
+      );
+    }
+
+    if (!role.canBeAssignedToUsers) {
+      throw new BadRequestException(
+        `Role ${roleUniversalIdentifier} cannot be assigned to users`,
+      );
+    }
+
+    // The core's own check for this setting (entitlements included).
+    await this.roleAssignmentWriteService.assertRoleAssignableToUsersOrThrow({
+      roleId: role.id,
+      workspaceId,
+    });
+    await this.workspaceRepository.update(workspaceId, {
+      defaultRoleId: role.id,
+    });
+    await this.coreEntityCacheService.invalidate('workspaceEntity', workspaceId);
+    this.logger.log(`set-default-role ${workspaceId}`);
+
+    return { workspaceId, roleUniversalIdentifier, roleLabel: role.label };
+  }
 
   async listRoles(workspaceId: string): Promise<OrbivaWorkspaceRoleDto[]> {
     const workspace =

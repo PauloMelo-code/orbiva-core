@@ -11,6 +11,8 @@ import { useUpsertRecordFilter } from '@/object-record/record-filter/hooks/useUp
 import { anyFieldFilterValueComponentState } from '@/object-record/record-filter/states/anyFieldFilterValueComponentState';
 import { currentRecordFiltersComponentState } from '@/object-record/record-filter/states/currentRecordFiltersComponentState';
 import { useRecordIndexContextOrThrow } from '@/object-record/record-index/contexts/RecordIndexContext';
+import { useOrbivaMemberRoleIds } from '@/orbiva/leads-bar/hooks/useOrbivaMemberRoleIds';
+import { getOrbivaDealOwnerOptions } from '@/orbiva/leads-bar/utils/getOrbivaDealOwnerOptions';
 import { useAtomComponentState } from '@/ui/utilities/state/jotai/hooks/useAtomComponentState';
 import { useAtomComponentStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomComponentStateValue';
 import { useAtomFamilySelectorValue } from '@/ui/utilities/state/jotai/hooks/useAtomFamilySelectorValue';
@@ -151,6 +153,10 @@ const parseSingleOwnerId = (value: string): string | null => {
 export const OrbivaLeadsOwnerSelect = () => {
   const { objectMetadataItem } = useRecordIndexContextOrThrow();
   const workspaceMembers = useAtomStateValue(currentWorkspaceMembersState);
+  const ownerOptions = getOrbivaDealOwnerOptions(
+    workspaceMembers,
+    useOrbivaMemberRoleIds(),
+  );
   const currentRecordFilters = useAtomComponentStateValue(
     currentRecordFiltersComponentState,
   );
@@ -176,14 +182,9 @@ export const OrbivaLeadsOwnerSelect = () => {
     ownerFilters.length === 0
       ? ALL_TEAM
       : isDefined(singleOwnerId) &&
-          workspaceMembers.some((member) => member.id === singleOwnerId)
+          ownerOptions.some((option) => option.id === singleOwnerId)
         ? singleOwnerId
         : OTHER_FILTER;
-
-  const memberName = (member: (typeof workspaceMembers)[number]) =>
-    `${member.name?.firstName ?? ''} ${member.name?.lastName ?? ''}`.trim() ||
-    member.userEmail ||
-    member.id;
 
   const handleChange = (ownerId: string) => {
     if (ownerId === ALL_TEAM) {
@@ -193,9 +194,9 @@ export const OrbivaLeadsOwnerSelect = () => {
       return;
     }
 
-    const member = workspaceMembers.find((item) => item.id === ownerId);
+    const owner = ownerOptions.find((option) => option.id === ownerId);
 
-    if (!isDefined(member)) {
+    if (!isDefined(owner)) {
       return;
     }
 
@@ -213,7 +214,7 @@ export const OrbivaLeadsOwnerSelect = () => {
         isCurrentWorkspaceMemberSelected: false,
         selectedRecordIds: [ownerId],
       }),
-      displayValue: memberName(member),
+      displayValue: owner.label,
     });
   };
 
@@ -231,9 +232,9 @@ export const OrbivaLeadsOwnerSelect = () => {
             Outro filtro
           </option>
         )}
-        {workspaceMembers.map((member) => (
-          <option key={member.id} value={member.id}>
-            {memberName(member)}
+        {ownerOptions.map((option) => (
+          <option key={option.id} value={option.id}>
+            {option.label}
           </option>
         ))}
       </StyledSelect>

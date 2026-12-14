@@ -33073,7 +33073,7 @@ msgstr "Use apenas letras, números, sublinhados, pontos ou hifens (máximo de 6
 #. js-lingui-id: c6uZUV
 #: src/modules/object-record/record-table/empty-state/utils/getEmptyStateSubTitle.ts
 msgid "Use our API or add your first {objectLabel} manually"
-msgstr "Use nossa API ou adicione seu primeiro {objectLabel} manualmente"
+msgstr "Adicione o primeiro registro manualmente."
 
 #. js-lingui-id: TTyUsT
 #: src/modules/settings/admin-panel/constants/SettingsAdminFeatureFlagMetadata.ts
@@ -34563,7 +34563,7 @@ msgstr "Início do horário de trabalho"
 #: src/pages/settings/security/SettingsSecurityApprovedAccessDomain.tsx
 #: src/pages/settings/security/SettingsSecuritySsoIdentifyProvider.tsx
 msgid "Workspace"
-msgstr "Workspace"
+msgstr "Espaço de trabalho"
 
 #. js-lingui-id: QlqLcK
 #: src/modules/side-panel/pages/share-record/components/SidePanelShareRecordContent.tsx

@@ -183,6 +183,12 @@ check "page-header-named-view-title"   packages/twenty-front/src/modules/object-
 # orbiva.22: full money on funnel cards, yes/no filter chips in the user's language.
 check "deal-card-full-money"   packages/twenty-front/src/modules/ui/field/display/components/CurrencyDisplay.tsx   "useOrbivaDealCardCurrencyFormat(amountToDisplay)"
 check "filter-chip-boolean-label"   packages/twenty-front/src/modules/object-record/record-filter/hooks/useGetRecordFilterDisplayValue.ts   "getOrbivaBooleanFilterDisplayValue(recordFilter.value)"
+# orbiva.25: pt-BR words a client sees on a new account; default role of invited members.
+check "front-pt-br-workspace"   packages/twenty-front/src/locales/generated/pt-BR.ts   '\"pmUArF\":[\"Espaço de trabalho\"]'
+check "front-pt-br-empty-list"   packages/twenty-front/src/locales/generated/pt-BR.ts   '\"c6uZUV\":[\"Adicione o primeiro registro manualmente.\"]'
+check "admin-default-role"   packages/twenty-server/src/engine/core-modules/orbiva/admin/orbiva-admin.controller.ts   "@Put('workspaces/:workspaceId/default-role')"
+# The default role only matters while a member who joins without a role still gets it.
+check "default-role-still-wired"   packages/twenty-server/src/engine/core-modules/user-workspace/user-workspace.service.ts   "const resolvedRoleId = roleId ?? workspace.defaultRoleId;"
 if [ "$(grep -c "ENV THREADS_WORKER_INIT_TIMEOUT=120000" packages/twenty-docker/twenty/Dockerfile)" != "2" ]; then
   echo "MISSING PATCH: build-worker-timeout (Dockerfile must set it in both build stages)"; fail=1
 fi

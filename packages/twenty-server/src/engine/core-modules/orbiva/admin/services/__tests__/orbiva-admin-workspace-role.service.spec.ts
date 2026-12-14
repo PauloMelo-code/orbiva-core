@@ -4,11 +4,14 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { getRepositoryToken } from '@nestjs/typeorm';
 
 import { TWENTY_STANDARD_APPLICATION_UNIVERSAL_IDENTIFIER } from 'twenty-shared/application';
 
+import { CoreEntityCacheService } from 'src/engine/core-entity-cache/services/core-entity-cache.service';
 import { OrbivaAdminWorkspaceQueryService } from 'src/engine/core-modules/orbiva/admin/services/orbiva-admin-workspace-query.service';
 import { OrbivaAdminWorkspaceRoleService } from 'src/engine/core-modules/orbiva/admin/services/orbiva-admin-workspace-role.service';
+import { WorkspaceEntity } from 'src/engine/core-modules/workspace/workspace.entity';
 import { RoleAssignmentWriteService } from 'src/engine/permissions/role-assignment/role-assignment-write.service';
 import { WorkspaceCacheService } from 'src/engine/workspace-cache/services/workspace-cache.service';
 import { STANDARD_ROLE } from 'src/engine/workspace-manager/twenty-standard-application/constants/standard-role.constant';
@@ -82,7 +85,10 @@ describe('OrbivaAdminWorkspaceRoleService', () => {
   const workspaceCacheService = { getOrRecompute: jest.fn() };
   const roleAssignmentWriteService = {
     assignRoleToWorkspaceMember: jest.fn(),
+    assertRoleAssignableToUsersOrThrow: jest.fn(),
   };
+  const workspaceRepository = { update: jest.fn() };
+  const coreEntityCacheService = { invalidate: jest.fn() };
   let service: OrbivaAdminWorkspaceRoleService;
 
   const givenRoleTargets = (roleTargets: RoleTargetFixture[]) =>
@@ -109,6 +115,11 @@ describe('OrbivaAdminWorkspaceRoleService', () => {
           provide: RoleAssignmentWriteService,
           useValue: roleAssignmentWriteService,
         },
+        {
+          provide: getRepositoryToken(WorkspaceEntity),
+          useValue: workspaceRepository,
+        },
+        { provide: CoreEntityCacheService, useValue: coreEntityCacheService },
       ],
     }).compile();
 
@@ -258,5 +269,55 @@ describe('OrbivaAdminWorkspaceRoleService', () => {
       WORKSPACE_ID,
       expect.arrayContaining(['flatRoleMaps']),
     );
+  });
+
+  describe('setDefaultRole', () => {
+    it('makes an app role the role of members who join without one', async () => {
+      await expect(
+        service.setDefaultRole(WORKSPACE_ID, APP_ROLE_UNIVERSAL_IDENTIFIER),
+      ).resolves.toEqual({
+        workspaceId: WORKSPACE_ID,
+        roleUniversalIdentifier: APP_ROLE_UNIVERSAL_IDENTIFIER,
+        roleLabel: 'Owner',
+      });
+      expect(
+        roleAssignmentWriteService.assertRoleAssignableToUsersOrThrow,
+      ).toHaveBeenCalledWith({ roleId: APP_ROLE.id, workspaceId: WORKSPACE_ID });
+      expect(workspaceRepository.update).toHaveBeenCalledWith(WORKSPACE_ID, {
+        defaultRoleId: APP_ROLE.id,
+      });
+      expect(coreEntityCacheService.invalidate).toHaveBeenCalledWith(
+        'workspaceEntity',
+        WORKSPACE_ID,
+      );
+    });
+
+    it('answers 404 for a role that is not in the workspace', async () => {
+      await expect(
+        service.setDefaultRole(
+          WORKSPACE_ID,
+          '9b1d0c3e-9999-4f5a-8b6c-000000000009',
+        ),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(workspaceRepository.update).not.toHaveBeenCalled();
+    });
+
+    it('answers 400 for a role that cannot be given to users', async () => {
+      await expect(
+        service.setDefaultRole(WORKSPACE_ID, CUSTOM_ROLE.universalIdentifier),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(workspaceRepository.update).not.toHaveBeenCalled();
+    });
+
+    it('changes nothing when the core refuses the role', async () => {
+      roleAssignmentWriteService.assertRoleAssignableToUsersOrThrow.mockRejectedValueOnce(
+        new Error('not entitled'),
+      );
+
+      await expect(
+        service.setDefaultRole(WORKSPACE_ID, APP_ROLE_UNIVERSAL_IDENTIFIER),
+      ).rejects.toThrow('not entitled');
+      expect(workspaceRepository.update).not.toHaveBeenCalled();
+    });
   });
 });

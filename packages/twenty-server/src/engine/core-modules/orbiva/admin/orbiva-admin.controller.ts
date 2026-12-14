@@ -35,6 +35,7 @@ import { OrbivaAdminWorkspaceProvisioningService } from 'src/engine/core-modules
 import { OrbivaAdminWorkspaceQueryService } from 'src/engine/core-modules/orbiva/admin/services/orbiva-admin-workspace-query.service';
 import {
   OrbivaAdminWorkspaceRoleService,
+  type OrbivaDefaultRoleSetDto,
   type OrbivaMemberRoleAssignedDto,
   type OrbivaWorkspaceRoleDto,
 } from 'src/engine/core-modules/orbiva/admin/services/orbiva-admin-workspace-role.service';
@@ -156,6 +157,17 @@ export class OrbivaAdminController {
     @Param('workspaceId', ParseUUIDPipe) workspaceId: string,
   ): Promise<OrbivaWorkspaceRoleDto[]> {
     return this.orbivaAdminWorkspaceRoleService.listRoles(workspaceId);
+  }
+
+  @Put('workspaces/:workspaceId/default-role')
+  async setDefaultRole(
+    @Param('workspaceId', ParseUUIDPipe) workspaceId: string,
+    @Body() input: AssignOrbivaMemberRoleInput,
+  ): Promise<OrbivaDefaultRoleSetDto> {
+    return this.orbivaAdminWorkspaceRoleService.setDefaultRole(
+      workspaceId,
+      input.roleUniversalIdentifier,
+    );
   }
 
   @Put('workspaces/:workspaceId/members/:userId/role')
