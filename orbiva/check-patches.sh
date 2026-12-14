@@ -192,6 +192,12 @@ check "front-pt-br-empty-list"   packages/twenty-front/src/locales/generated/pt-
 check "admin-default-role"   packages/twenty-server/src/engine/core-modules/orbiva/admin/orbiva-admin.controller.ts   "@Put('workspaces/:workspaceId/default-role')"
 # The default role only matters while a member who joins without a role still gets it.
 check "default-role-still-wired"   packages/twenty-server/src/engine/core-modules/user-workspace/user-workspace.service.ts   "const resolvedRoleId = roleId ?? workspace.defaultRoleId;"
+# orbiva.27: new members start in pt-BR, whatever the browser language.
+check "new-user-locale"   packages/twenty-server/src/engine/core-modules/auth/services/sign-in-up.service.ts   "locale: getOrbivaDefaultUserLocale(this.twentyConfigService),"
+check "front-initial-locale-pt-br"   packages/twenty-front/src/utils/i18n/initialI18nActivate.ts   "let locale: keyof typeof APP_LOCALES = APP_LOCALES['pt-BR'];"
+if grep -q "fromNavigator" packages/twenty-front/src/utils/i18n/initialI18nActivate.ts; then
+  echo "MISSING PATCH: front-initial-locale-no-browser (initialI18nActivate reads the browser language again)"; fail=1
+fi
 if [ "$(grep -c "ENV THREADS_WORKER_INIT_TIMEOUT=120000" packages/twenty-docker/twenty/Dockerfile)" != "2" ]; then
   echo "MISSING PATCH: build-worker-timeout (Dockerfile must set it in both build stages)"; fail=1
 fi

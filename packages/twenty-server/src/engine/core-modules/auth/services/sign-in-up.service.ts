@@ -58,6 +58,7 @@ import { FileCorePictureService } from 'src/engine/core-modules/file/file-core-p
 import { MetricsService } from 'src/engine/core-modules/metrics/metrics.service';
 import { MetricsKeys } from 'src/engine/core-modules/metrics/types/metrics-keys.type';
 import { OnboardingService } from 'src/engine/core-modules/onboarding/onboarding.service';
+import { getOrbivaDefaultUserLocale } from 'src/engine/core-modules/orbiva/admin/utils/get-orbiva-default-user-locale.util';
 import { TelemetryEventType } from 'src/engine/core-modules/telemetry/telemetry-event.type';
 import { TwentyConfigService } from 'src/engine/core-modules/twenty-config/twenty-config.service';
 import { UserWorkspaceService } from 'src/engine/core-modules/user-workspace/user-workspace.service';
@@ -124,7 +125,8 @@ export class SignInUpService {
       firstName: newUserPayload.firstName ?? '',
       lastName: newUserPayload.lastName ?? '',
       picture: newUserPayload.picture ?? '',
-      locale: newUserPayload.locale ?? 'en',
+      // Orbiva: every new user starts in the product's language, whatever the browser sent.
+      locale: getOrbivaDefaultUserLocale(this.twentyConfigService),
       isEmailVerified: newUserPayload.isEmailAlreadyVerified,
     };
 
